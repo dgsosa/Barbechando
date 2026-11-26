@@ -35,14 +35,14 @@ Phase 0
 - Gate G0: contratos revisados, puertos y scripts definidos, sin secretos en el repo.
 
 ### Phase 1: Inventario y esquema (paralelo a Phase 0)
-**Status:** pending
-- [ ] A1: inventario por pantalla de index.html (consultas directas, cálculos, permisos aparentes, funciones pendientes: Excel, PDF/WhatsApp, dictado, solicitudes de alta, suscripciones)
-- [ ] A1: cada punto con referencia de código y marca verificado / no verificado
-- [ ] A2: comparar Schema.sql y schema-remoto.sql contra el código; origen de schema-remoto.sql por confirmar
-- [ ] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp
+**Status:** in_progress
+- [x] A1: inventario por pantalla de index.html (consultas directas, cálculos, permisos aparentes, funciones pendientes: Excel, PDF/WhatsApp, dictado, solicitudes de alta, suscripciones) → docs/fase1/A1-inventario-funcional.md
+- [x] A1: cada punto con referencia de código y marca verificado / no verificado
+- [ ] A2: comparar Schema.sql y schema-remoto.sql contra el código; origen de schema-remoto.sql por confirmar (schema-remoto.sql está vacío; requiere decisión 1)
+- [ ] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (no están en Schema.sql; confirmar en esquema real)
 - [ ] A2: solicitar volcado completo del esquema (sin datos, sin contraseñas en chats ni archivos) por el procedimiento del README
-- [ ] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo
-- Gate G1: inventario trazable, lista de accesos directos a Supabase que eluden la API, comparación de esquemas confirmada.
+- [x] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo (sin valores literales; solo referencias env(...))
+- Gate G1: inventario trazable (hecho), lista de accesos directos a Supabase que eluden la API (hecha en A1 §1), comparación de esquemas confirmada (pendiente de A2).
 
 ### Phase 2: Lectura autorizada (I1)
 **Status:** pending
@@ -102,7 +102,9 @@ Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabas
 
 ## Next Step
 Phase 0 (en curso): pendientes OpenAPI v0 de I1, matriz de decisiones con responsable y fecha, escaneo de secretos, fixtures sintéticos de dos clientes y revisión de contratos para cerrar G0.
-Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves (se revisó sin imprimir valores). `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`; su volcado debe repetirse con el procedimiento del README (decisión 1). Pendiente para G1.
+Phase 1 (en curso): A1 cerrado. Falta A2, que requiere la decisión 1 (contraseña por canal seguro y volcado completo del esquema). Hasta entonces no se puede confirmar `vista_stock_ppp` ni `ordenes.costo_labor_usd`.
+Hallazgos de A1 para revisar con el usuario antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
+Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
 Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.22.3 (`.nvmrc`). Actualizar antes de cerrar Phase 0.
 
 ## Errors Encountered
