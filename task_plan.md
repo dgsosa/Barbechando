@@ -27,20 +27,20 @@ Phase 0
 - [x] Definir puertos (web y API) y scripts raíz
 - [x] Crear estructura: apps/web, apps/api, packages/contracts, supabase/migrations
 - [x] Definir cómo convive el prototipo (index.html en raíz) con la nueva estructura
-- [ ] OpenAPI v0 para endpoints de I1 con ejemplos sintéticos
-- [ ] Formato de error, paginación {items, nextCursor} y códigos 401, 403/404, 422, 409, 503 (tipos en packages/contracts; falta documentarlos en OpenAPI)
+- [x] OpenAPI v0 para endpoints de I1 con ejemplos sintéticos (packages/contracts/openapi/openapi.v0.yaml; validado con Redocly)
+- [x] Formato de error, paginación {items, nextCursor} y códigos 401, 403/404, 422, 409, 503 (documentados en OpenAPI; 403 vs 404 pendiente de decisión 2)
 - [ ] Matriz de decisiones de la sección 11 con responsable y fecha
-- [ ] Reglas de seguridad: .gitignore de env, escaneo de secretos, prohibición de service_role en frontend (.gitignore de env y de build listos; escaneo y regla de service_role pendientes)
-- [ ] Fixtures sintéticos para dos clientes
+- [ ] Reglas de seguridad: .gitignore de env y build (listo); escaneo de secretos y prohibición de service_role en frontend (pendientes)
+- [x] Fixtures sintéticos para dos clientes (packages/contracts/fixtures; 22 pruebas en packages/contracts/test)
 - Gate G0: contratos revisados, puertos y scripts definidos, sin secretos en el repo.
 
 ### Phase 1: Inventario y esquema (paralelo a Phase 0)
 **Status:** in_progress
 - [x] A1: inventario por pantalla de index.html (consultas directas, cálculos, permisos aparentes, funciones pendientes: Excel, PDF/WhatsApp, dictado, solicitudes de alta, suscripciones) → docs/fase1/A1-inventario-funcional.md
 - [x] A1: cada punto con referencia de código y marca verificado / no verificado
-- [ ] A2: comparar Schema.sql y schema-remoto.sql contra el código; origen de schema-remoto.sql por confirmar (schema-remoto.sql está vacío; requiere decisión 1)
+- [ ] A2: comparar Schema.sql y schema-remoto.sql contra el código; origen de schema-remoto.sql por confirmar (schema-remoto.sql está vacío; requiere decisión 1). Schema.sql se acepta como referencia válida por indicación del usuario; RLS, funciones, vistas y grants siguen sin verificar.
 - [ ] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (no están en Schema.sql; confirmar en esquema real)
-- [ ] A2: solicitar volcado completo del esquema (sin datos, sin contraseñas en chats ni archivos) por el procedimiento del README
+- [ ] A2: solicitar volcado completo del esquema (sin datos, sin contraseñas en chats ni archivos) por el procedimiento del README. Pendiente: canal seguro (decisión 1)
 - [x] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo (sin valores literales; solo referencias env(...))
 - Gate G1: inventario trazable (hecho), lista de accesos directos a Supabase que eluden la API (hecha en A1 §1), comparación de esquemas confirmada (pendiente de A2).
 
@@ -101,9 +101,9 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Phase 0 (en curso): pendientes OpenAPI v0 de I1, matriz de decisiones con responsable y fecha, escaneo de secretos, fixtures sintéticos de dos clientes y revisión de contratos para cerrar G0.
-Phase 1 (en curso): A1 cerrado. Falta A2, que requiere la decisión 1 (contraseña por canal seguro y volcado completo del esquema). Hasta entonces no se puede confirmar `vista_stock_ppp` ni `ordenes.costo_labor_usd`.
-Hallazgos de A1 para revisar con el usuario antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
+Phase 0 (en curso): quedan la matriz de decisiones con responsable y fecha (tuya), el escaneo de secretos y la prohibición de service_role en frontend como regla verificable. Después, revisión de contratos para cerrar G0.
+Phase 1 (en curso): A1 cerrado. A2 sigue bloqueado por la decisión 1 (conexión segura y volcado completo). Con Schema.sql como referencia válida, los hallazgos a confirmar en el esquema real son `vista_stock_ppp` (ausente en Schema.sql), `ordenes.costo_labor_usd` (ausente en Schema.sql; el prototipo la escribe en 2318) y `operadores_pendientes.password_temp`.
+Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
 Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
 Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.22.3 (`.nvmrc`). Actualizar antes de cerrar Phase 0.
 
@@ -119,6 +119,10 @@ Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.
 |----------|-----------|
 | Stack: pnpm, NestJS, React, Vite, TypeScript | Aprobado por el usuario |
 | Matriz de decisiones asignada al usuario | Indicado por el usuario |
+| Schema.sql como referencia válida del esquema | Indicado por el usuario; RLS, funciones y grants siguen sin verificar |
+| Backend accede a la base con SUPABASE_URL + SUPABASE_ANON_KEY (interino) | Indicado por el usuario mientras no exista la conexión segura (decisión 1). Debe enviarse el token del usuario para que aplique RLS; nunca service_role |
+| Decisión 1 sigue pendiente: contraseña por canal seguro y volcado completo | El usuario confirmó que aún no está disponible |
+| Ids numéricos como cadenas; userId y clienteId como UUID | Schema.sql: IDs enteros o bigint; perfiles.id y cliente_id son uuid |
 | task_plan.md en la raíz del proyecto y copia en .opencode\plan | Solicitado por el usuario; la copia en `.opencode\plan` aún no existe en el proyecto |
 | AGENTS.md creado en la raíz del proyecto | El proyecto no tenía AGENTS.md; se usa el nivel de proyecto para que aplique al repositorio |
 | TypeScript fijado en 5.9.3 (no 7.x) | Compatibilidad con decoradores y metadatos de NestJS sin verificar en TS 7 |
@@ -126,4 +130,6 @@ Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.
 | `GET /health` fuera del prefijo `/api/v1` | Así lo define PLAN_Y_ESPECIFICACIONES.md, sección 5.2 |
 | Prototipo sin cambios en la raíz (`index.html`, `sw.js`, `manifest.json`) | Convivencia hasta Fase 5; evitar tocar el origen o el service worker |
 | `packages/contracts` se compila a `dist` antes de API y web | Evita que `tsc` de la API compile fuentes fuera de su `rootDir` |
+| Fixtures en `packages/contracts/fixtures` con pruebas de aislamiento | Mantiene un solo lugar para contratos y ejemplos; no agrega un paquete nuevo |
+| Hallazgo: `operadores_pendientes.password_temp` guarda una contraseña en texto plano | Está en Schema.sql y el prototipo no la usa. Revisar con el usuario antes de I2; no leer datos |
 

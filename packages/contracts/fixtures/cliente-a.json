@@ -1,0 +1,98 @@
+{
+  "clienteId": "11111111-1111-4111-8111-111111111111",
+  "catalogos": {
+    "campana": "2026-2027",
+    "campos": [
+      { "id": "1001", "nombre": "Campo Demo Norte", "firma": "Firma Demo A", "depositoId": "5001" },
+      { "id": "1002", "nombre": "Campo Demo Sur", "firma": "Firma Demo A", "depositoId": "5001" }
+    ],
+    "lotes": [
+      { "id": "2001", "nombre": "Lote 1", "campoId": "1001", "superficieHa": "120.50" },
+      { "id": "2002", "nombre": "Lote 2", "campoId": "1001", "superficieHa": "80.00" },
+      { "id": "2003", "nombre": "Lote 3", "campoId": "1002", "superficieHa": "95.25" }
+    ],
+    "cultivos": [
+      { "id": "3001", "nombre": "Soja Demo" },
+      { "id": "3002", "nombre": "Maíz Demo" }
+    ],
+    "labores": [
+      { "id": "4001", "nombre": "Siembra demo", "requiereInsumos": true },
+      { "id": "4002", "nombre": "Pulverización demo", "requiereInsumos": true }
+    ],
+    "tiposInsumo": [
+      { "id": "7001", "nombre": "Herbicida demo" }
+    ],
+    "insumos": [
+      { "id": "6001", "nombre": "Insumo demo 1", "unidadMedida": "l/ha", "tipoInsumoId": "7001" },
+      { "id": "6900", "nombre": "Insumo público demo", "unidadMedida": "l/ha", "tipoInsumoId": null }
+    ]
+  },
+  "ordenes": [
+    {
+      "id": "8001",
+      "numeroOrden": 1,
+      "fecha": "2026-10-01",
+      "campana": "2026-2027",
+      "campoId": "1001",
+      "campoNombre": "Campo Demo Norte",
+      "cultivoId": "3001",
+      "cultivoNombre": "Soja Demo",
+      "laborId": "4001",
+      "laborNombre": "Siembra demo",
+      "superficieHa": "120.50",
+      "superficieProductoHa": null,
+      "estadoFacturacion": "Facturada",
+      "observaciones": "Orden sintética 1",
+      "variedad": null,
+      "lotes": [
+        { "loteId": "2001", "nombre": "Lote 1" }
+      ],
+      "insumos": []
+    },
+    {
+      "id": "8002",
+      "numeroOrden": 2,
+      "fecha": "2026-10-03",
+      "campana": "2026-2027",
+      "campoId": "1001",
+      "campoNombre": "Campo Demo Norte",
+      "cultivoId": "3001",
+      "cultivoNombre": "Soja Demo",
+      "laborId": "4002",
+      "laborNombre": "Pulverización demo",
+      "superficieHa": "80.00",
+      "superficieProductoHa": "60.00",
+      "estadoFacturacion": "Pendiente",
+      "observaciones": "Orden sintética 2",
+      "variedad": "Variedad demo",
+      "lotes": [
+        { "loteId": "2002", "nombre": "Lote 2" }
+      ],
+      "insumos": [
+        { "insumoId": "6001", "nombre": "Insumo demo 1", "unidadMedida": "l/ha", "dosis": "1.25" },
+        { "insumoId": "6900", "nombre": "Insumo público demo", "unidadMedida": "l/ha", "dosis": "0.80" }
+      ]
+    },
+    {
+      "id": "8003",
+      "numeroOrden": 1,
+      "fecha": "2025-11-10",
+      "campana": "2025-2026",
+      "campoId": "1001",
+      "campoNombre": "Campo Demo Norte",
+      "cultivoId": "3002",
+      "cultivoNombre": "Maíz Demo",
+      "laborId": "4001",
+      "laborNombre": "Siembra demo",
+      "superficieHa": "50.00",
+      "superficieProductoHa": null,
+      "estadoFacturacion": "Propia",
+      "observaciones": null,
+      "variedad": null,
+      "lotes": [
+        { "loteId": "2002", "nombre": "Lote 2" }
+      ],
+      "insumos": []
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # /health no recibe entradas del cliente, por lo que no tiene respuestas 4XX.
+  operation-4xx-response: off

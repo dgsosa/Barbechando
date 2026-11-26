@@ -1,0 +1,50 @@
+{
+  "clienteId": "22222222-2222-4222-8222-222222222222",
+  "catalogos": {
+    "campana": "2026-2027",
+    "campos": [
+      { "id": "1101", "nombre": "Campo Demo Oeste", "firma": "Firma Demo B", "depositoId": "5101" },
+      { "id": "1102", "nombre": "Campo Demo Este", "firma": "Firma Demo B", "depositoId": "5101" }
+    ],
+    "lotes": [
+      { "id": "2101", "nombre": "Lote Oeste 1", "campoId": "1101", "superficieHa": "60.00" },
+      { "id": "2102", "nombre": "Lote Este 1", "campoId": "1102", "superficieHa": "45.00" }
+    ],
+    "cultivos": [
+      { "id": "3101", "nombre": "Trigo demo" }
+    ],
+    "labores": [
+      { "id": "4101", "nombre": "Cosecha demo", "requiereInsumos": false }
+    ],
+    "tiposInsumo": [
+      { "id": "7101", "nombre": "Fungicida demo" }
+    ],
+    "insumos": [
+      { "id": "6101", "nombre": "Insumo demo B", "unidadMedida": "kg/ha", "tipoInsumoId": "7101" },
+      { "id": "6900", "nombre": "Insumo público demo", "unidadMedida": "l/ha", "tipoInsumoId": null }
+    ]
+  },
+  "ordenes": [
+    {
+      "id": "8101",
+      "numeroOrden": 1,
+      "fecha": "2026-10-05",
+      "campana": "2026-2027",
+      "campoId": "1101",
+      "campoNombre": "Campo Demo Oeste",
+      "cultivoId": "3101",
+      "cultivoNombre": "Trigo demo",
+      "laborId": "4101",
+      "laborNombre": "Cosecha demo",
+      "superficieHa": "60.00",
+      "superficieProductoHa": null,
+      "estadoFacturacion": "Pendiente",
+      "observaciones": "Orden sintética B",
+      "variedad": null,
+      "lotes": [
+        { "loteId": "2101", "nombre": "Lote Oeste 1" }
+      ],
+      "insumos": []
+    }
+  ]
+}

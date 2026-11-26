@@ -1,0 +1,700 @@
+openapi: 3.1.0
+info:
+  title: Barbechando API
+  version: 0.1.0-v0
+  summary: Contrato de lectura (I1). Borrador v0, pendiente de revisión.
+  description: |
+    Contrato HTTP de los endpoints de lectura del incremento I1.
+
+    Estado: borrador v0. Los cambios incompatibles requieren nueva versión.
+    Ejemplos sintéticos: no contienen datos reales ni personales.
+
+    Reglas que aplican a todos los endpoints:
+    - El cliente y el rol se obtienen de la sesión verificada en el backend.
+      Nunca se aceptan del cuerpo ni de la URL.
+    - Un recurso fuera del alcance del usuario responde 403 o 404 según la
+      política de la decisión 2. Nunca se devuelven datos parciales.
+    - Las fechas de negocio son YYYY-MM-DD; los instantes, ISO 8601 en UTC.
+    - Los IDs y decimales se representan como cadenas.
+  license:
+    name: Propietario del proyecto
+    identifier: UNLICENSED
+servers:
+  - url: http://127.0.0.1:3001
+    description: Desarrollo local (solo loopback)
+tags:
+  - name: Sistema
+    description: Estado del proceso.
+  - name: Identidad
+    description: Usuario, rol y cliente de la sesión.
+  - name: Catálogos
+    description: Maestros visibles para el usuario por campaña.
+  - name: Órdenes
+    description: Historial y detalle de órdenes (solo lectura en I1).
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [Sistema]
+      operationId: getHealth
+      summary: Estado del proceso
+      description: No revela configuración ni claves. Fuera del prefijo /api/v1.
+      security: []
+      responses:
+        "200":
+          description: Proceso activo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: ok
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/me:
+    get:
+      tags: [Identidad]
+      operationId: getMe
+      summary: Identidad, rol y cliente autorizados
+      responses:
+        "200":
+          description: Identidad resuelta desde la sesión
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+              examples:
+                clienteA:
+                  summary: Usuario cliente sintético A
+                  value:
+                    userId: "11111111-1111-4111-8111-111111111111"
+                    email: cliente.a@example.test
+                    rol: cliente
+                    clienteId: "11111111-1111-4111-8111-111111111111"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/catalogos:
+    get:
+      tags: [Catálogos]
+      operationId: getCatalogos
+      summary: Maestros autorizados para una campaña
+      description: |
+        Devuelve campos, lotes, cultivos, labores, tipos de insumo e insumos
+        visibles para el usuario en la campaña indicada. Sin resultados, las
+        listas llegan vacías; un error de consulta nunca se presenta como
+        lista vacía.
+      parameters:
+        - $ref: "#/components/parameters/Campana"
+      responses:
+        "200":
+          description: Catálogos de la campaña
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalogos"
+              example:
+                campana: "2026-2027"
+                campos:
+                  - id: "1001"
+                    nombre: Campo Demo Norte
+                    firma: Firma Demo A
+                    depositoId: "5001"
+                lotes:
+                  - id: "2001"
+                    nombre: Lote 1
+                    campoId: "1001"
+                    superficieHa: "120.50"
+                cultivos:
+                  - id: "3001"
+                    nombre: Soja Demo
+                labores:
+                  - id: "4001"
+                    nombre: Siembra demo
+                    requiereInsumos: true
+                tiposInsumo:
+                  - id: "7001"
+                    nombre: Herbicida demo
+                insumos:
+                  - id: "6001"
+                    nombre: Insumo demo 1
+                    unidadMedida: l/ha
+                    tipoInsumoId: "7001"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/ordenes:
+    get:
+      tags: [Órdenes]
+      operationId: listOrdenes
+      summary: Historial de órdenes filtrado y paginado
+      description: |
+        Orden estable: id descendente, igual que el prototipo. El cursor es
+        opaco; el cliente lo reenvía sin interpretarlo. Los filtros no amplían
+        el alcance del usuario.
+      parameters:
+        - $ref: "#/components/parameters/Campana"
+        - $ref: "#/components/parameters/CampoIdFiltro"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Página de órdenes. nextCursor nulo indica la última página.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdenesPagina"
+              examples:
+                primeraPagina:
+                  summary: Primera página con siguiente
+                  value:
+                    items:
+                      - id: "8002"
+                        numeroOrden: 2
+                        fecha: "2026-10-03"
+                        campana: "2026-2027"
+                        campoId: "1001"
+                        campoNombre: Campo Demo Norte
+                        cultivoId: "3001"
+                        cultivoNombre: Soja Demo
+                        laborId: "4002"
+                        laborNombre: Pulverización demo
+                        superficieHa: "80.00"
+                        superficieProductoHa: "60.00"
+                        estadoFacturacion: Pendiente
+                      - id: "8001"
+                        numeroOrden: 1
+                        fecha: "2026-10-01"
+                        campana: "2026-2027"
+                        campoId: "1001"
+                        campoNombre: Campo Demo Norte
+                        cultivoId: "3001"
+                        cultivoNombre: Soja Demo
+                        laborId: "4001"
+                        laborNombre: Siembra demo
+                        superficieHa: "120.50"
+                        superficieProductoHa: null
+                        estadoFacturacion: Facturada
+                    nextCursor: "eyJpZCI6ODAwMX0"
+                sinResultados:
+                  summary: Filtro válido sin órdenes
+                  value:
+                    items: []
+                    nextCursor: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/ordenes/{id}:
+    get:
+      tags: [Órdenes]
+      operationId: getOrden
+      summary: Detalle de una orden autorizada
+      parameters:
+        - $ref: "#/components/parameters/OrdenId"
+      responses:
+        "200":
+          description: Detalle de la orden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdenDetalle"
+              example:
+                id: "8001"
+                numeroOrden: 1
+                fecha: "2026-10-01"
+                campana: "2026-2027"
+                campoId: "1001"
+                campoNombre: Campo Demo Norte
+                cultivoId: "3001"
+                cultivoNombre: Soja Demo
+                laborId: "4001"
+                laborNombre: Siembra demo
+                superficieHa: "120.50"
+                superficieProductoHa: null
+                estadoFacturacion: Facturada
+                observaciones: Orden sintética de ejemplo
+                variedad: Variedad demo
+                lotes:
+                  - loteId: "2001"
+                    nombre: Lote 1
+                insumos:
+                  - insumoId: "6001"
+                    nombre: Insumo demo 1
+                    unidadMedida: l/ha
+                    dosis: "1.25"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de sesión del usuario emitido por Supabase Auth. El backend lo
+        verifica y lo usa para identificar al usuario. Nunca se usa la clave
+        service_role.
+  parameters:
+    Campana:
+      name: campana
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: "^\\d{4}-\\d{4}$"
+        example: "2026-2027"
+    CampoIdFiltro:
+      name: campoId
+      in: query
+      required: false
+      description: Filtra por campo. Debe pertenecer al alcance del usuario.
+      schema:
+        $ref: "#/components/schemas/Id"
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    OrdenId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+  responses:
+    Unauthorized:
+      description: Sin sesión, token ausente, inválido o vencido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            error:
+              code: UNAUTHENTICATED
+              message: Sesión no válida o vencida
+              details: []
+            requestId: req_ejemplo_001
+    Forbidden:
+      description: Usuario autenticado sin permiso para el recurso
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            error:
+              code: FORBIDDEN
+              message: Sin permiso para esta operación
+              details: []
+            requestId: req_ejemplo_002
+    NotFound:
+      description: Recurso inexistente o fuera del alcance del usuario (política de decisión 2)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            error:
+              code: NOT_FOUND
+              message: Recurso no encontrado
+              details: []
+            requestId: req_ejemplo_003
+    ValidationError:
+      description: Entrada inválida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Parámetros no válidos
+              details:
+                - field: campana
+                  message: Formato esperado AAAA-AAAA
+            requestId: req_ejemplo_004
+    ServiceUnavailable:
+      description: Servicio o base no disponibles. No significa lista vacía.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Servicio no disponible, intente nuevamente
+              details: []
+            requestId: req_ejemplo_005
+  schemas:
+    Id:
+      type: string
+      pattern: "^[1-9][0-9]*$"
+      description: Identificador numérico representado como cadena.
+      example: "1001"
+    Decimal:
+      type: string
+      pattern: "^-?[0-9]+(\\.[0-9]+)?$"
+      description: Decimal representado como cadena para no perder precisión.
+      example: "120.50"
+    Uuid:
+      type: string
+      format: uuid
+      description: Identificador de usuario o cliente de Supabase Auth (perfiles.id, cliente_id).
+    HealthResponse:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Rol:
+      type: string
+      enum: [central, admin, cliente, operador, lectura, consulta]
+      description: Valores de perfiles.rol en Schema.sql. Alcance por usuario pendiente de la decisión 2.
+    Me:
+      type: object
+      required: [userId, email, rol, clienteId]
+      additionalProperties: false
+      properties:
+        userId:
+          $ref: "#/components/schemas/Uuid"
+        email:
+          type: string
+          format: email
+        rol:
+          $ref: "#/components/schemas/Rol"
+        clienteId:
+          $ref: "#/components/schemas/Uuid"
+    Campo:
+      type: object
+      required: [id, nombre, firma, depositoId]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+        firma:
+          type: string
+        depositoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+    Lote:
+      type: object
+      required: [id, nombre, campoId, superficieHa]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+        campoId:
+          $ref: "#/components/schemas/Id"
+        superficieHa:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+    Cultivo:
+      type: object
+      required: [id, nombre]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+    Labor:
+      type: object
+      required: [id, nombre, requiereInsumos]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+        requiereInsumos:
+          type: boolean
+    TipoInsumo:
+      type: object
+      required: [id, nombre]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+    Insumo:
+      type: object
+      required: [id, nombre, unidadMedida, tipoInsumoId]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+        unidadMedida:
+          type: ["string", "null"]
+        tipoInsumoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+    Catalogos:
+      type: object
+      required: [campana, campos, lotes, cultivos, labores, tiposInsumo, insumos]
+      additionalProperties: false
+      properties:
+        campana:
+          type: string
+          pattern: "^\\d{4}-\\d{4}$"
+        campos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Campo"
+        lotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lote"
+        cultivos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cultivo"
+        labores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Labor"
+        tiposInsumo:
+          type: array
+          items:
+            $ref: "#/components/schemas/TipoInsumo"
+        insumos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Insumo"
+    EstadoFacturacion:
+      type: string
+      enum: [Pendiente, Facturada, Propia]
+    OrdenResumen:
+      type: object
+      required:
+        - id
+        - numeroOrden
+        - fecha
+        - campana
+        - campoId
+        - campoNombre
+        - cultivoId
+        - cultivoNombre
+        - laborId
+        - laborNombre
+        - superficieHa
+        - superficieProductoHa
+        - estadoFacturacion
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        numeroOrden:
+          type: ["integer", "null"]
+        fecha:
+          type: ["string", "null"]
+          format: date
+        campana:
+          type: string
+        campoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        campoNombre:
+          type: ["string", "null"]
+        cultivoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        cultivoNombre:
+          type: ["string", "null"]
+        laborId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        laborNombre:
+          type: ["string", "null"]
+        superficieHa:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        superficieProductoHa:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        estadoFacturacion:
+          $ref: "#/components/schemas/EstadoFacturacion"
+    OrdenesPagina:
+      type: object
+      required: [items, nextCursor]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrdenResumen"
+        nextCursor:
+          type: ["string", "null"]
+    OrdenLoteRef:
+      type: object
+      required: [loteId, nombre]
+      additionalProperties: false
+      properties:
+        loteId:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+    OrdenInsumo:
+      type: object
+      required: [insumoId, nombre, unidadMedida, dosis]
+      additionalProperties: false
+      properties:
+        insumoId:
+          $ref: "#/components/schemas/Id"
+        nombre:
+          type: string
+        unidadMedida:
+          type: ["string", "null"]
+        dosis:
+          $ref: "#/components/schemas/Decimal"
+    OrdenDetalle:
+      type: object
+      required:
+        - id
+        - numeroOrden
+        - fecha
+        - campana
+        - campoId
+        - campoNombre
+        - cultivoId
+        - cultivoNombre
+        - laborId
+        - laborNombre
+        - superficieHa
+        - superficieProductoHa
+        - estadoFacturacion
+        - observaciones
+        - variedad
+        - lotes
+        - insumos
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        numeroOrden:
+          type: ["integer", "null"]
+        fecha:
+          type: ["string", "null"]
+          format: date
+        campana:
+          type: string
+        campoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        campoNombre:
+          type: ["string", "null"]
+        cultivoId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        cultivoNombre:
+          type: ["string", "null"]
+        laborId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        laborNombre:
+          type: ["string", "null"]
+        superficieHa:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        superficieProductoHa:
+          oneOf:
+            - $ref: "#/components/schemas/Decimal"
+            - type: "null"
+        estadoFacturacion:
+          $ref: "#/components/schemas/EstadoFacturacion"
+        observaciones:
+          type: ["string", "null"]
+        variedad:
+          type: ["string", "null"]
+        lotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrdenLoteRef"
+        insumos:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrdenInsumo"
+    ErrorBody:
+      type: object
+      required: [error, requestId]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum:
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - NOT_FOUND
+                - VALIDATION_ERROR
+                - CONFLICT
+                - SERVICE_UNAVAILABLE
+                - INTERNAL_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                required: [message]
+                additionalProperties: false
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+        requestId:
+          type: string
