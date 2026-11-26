@@ -87,3 +87,41 @@ definiciones y políticas de ese esquema, pero no sustituye la revisión de
 esquemas adicionales, configuración de Auth, Storage, extensiones ni Edge
 Functions. No ejecutarlo en producción ni importarlo sin revisar sus
 dependencias y compatibilidad con el Supabase local.
+
+## Estructura del monorepo (Fase 0)
+
+```text
+apps/
+  web/                 Frontend React + TypeScript + Vite
+  api/                 Backend NestJS + TypeScript (monolito modular)
+packages/
+  contracts/           Tipos HTTP compartidos (errores, paginación, salud)
+supabase/
+  config.jsonc         Configuración local de Supabase (no modificar sin revisión)
+  migrations/          Migraciones revisadas y versionadas (vacío por ahora)
+index.html, sw.js,     Prototipo actual, sin cambios. Sigue apuntando a
+manifest.json          Supabase remoto y no se conecta a la nueva estructura.
+```
+
+Versiones fijadas: Node 24.22.3 (`.nvmrc`), pnpm 12.23.0 (`packageManager`),
+TypeScript 5.9.3, React 19, Vite 8, NestJS 12, Vitest 5, ESLint 10. Las
+versiones exactas quedan en los `package.json` y en `pnpm-lock.yaml`.
+
+Puertos locales (solo `127.0.0.1`):
+
+- Web (Vite): `http://127.0.0.1:5173`. Reenvía `/api` y `/health` a la API.
+- API (NestJS): `http://127.0.0.1:3001`, con `GET /health` sin prefijo y el resto de rutas bajo `/api/v1`.
+
+Comandos desde la raíz:
+
+```powershell
+npx --yes pnpm@12.23.0 install
+npx --yes pnpm@12.23.0 dev:web      # Vite en 5173
+npx --yes pnpm@12.23.0 dev:api      # NestJS en 3001 (compila contracts primero)
+npx --yes pnpm@12.23.0 check        # lint, typecheck, tests y build
+```
+
+El prototipo `index.html` y el service worker `sw.js` se conservan en la raíz
+sin cambios. La aplicación nueva no registra service worker en esta fase.
+Cualquier cambio de origen o de service worker requiere el plan de la
+Fase 5.

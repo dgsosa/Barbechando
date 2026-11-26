@@ -1,0 +1,26 @@
+{
+  "name": "barbechando",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "24.22.3",
+    "pnpm": "12.23.0"
+  },
+  "scripts": {
+    "build:contracts": "pnpm --filter @barbechando/contracts build",
+    "dev:web": "pnpm --filter @barbechando/web dev",
+    "dev:api": "pnpm build:contracts && pnpm --filter @barbechando/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
