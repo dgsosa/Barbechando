@@ -57,6 +57,7 @@ for (const absolute of walk(root)) {
 
   const name = entryName(path);
   const isExampleEnv = /(^|\/)\.env\.example$/.test(path);
+  if (/^.*\/\.env\.[^/]+$/.test(path) && !isExampleEnv) continue;
   if (!textExtensions.has(extension(path)) && !name.startsWith(".env")) continue;
 
   let text;

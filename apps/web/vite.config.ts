@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react";
 const apiTarget = "http://127.0.0.1:3001";
 
 export default defineConfig({
+  envDir: "../api",
+  envPrefix: ["VITE_", "SUPABASE_"],
   plugins: [react()],
   server: {
     host: "127.0.0.1",

@@ -1,8 +1,17 @@
+import { resolve } from "node:path";
+import { config as loadEnv } from "dotenv";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 
 async function bootstrap(): Promise<void> {
+  if (process.env.NODE_ENV !== "production") {
+    const envFile = process.env.ENV_FILE
+      ? resolve(process.cwd(), process.env.ENV_FILE)
+      : resolve(process.cwd(), "apps/api/.env.dev");
+    loadEnv({ path: envFile, override: false });
+  }
+
   if (process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     throw new Error("Configuración inválida: service_role no está permitido en el backend de lectura I1");
   }

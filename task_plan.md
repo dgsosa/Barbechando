@@ -8,6 +8,8 @@ Phase 0
 
 ## Approved decisions
 - Stack aprobado: pnpm, Node LTS fijado, React + TypeScript + Vite (web), NestJS + TypeScript (api, monolito modular).
+- Desarrollo cotidiano fijado en Windows nativo: web y API como procesos Node separados, sin WSL/WSLC/Docker obligatorios ni contenedores para cada cambio. Node `24.22.3`, pnpm `12.23.0`; puertos documentados web `5173` y API `3001`.
+- Supabase de DEV: proyecto cloud por ahora. SBX/Supabase local queda reservado para pruebas aisladas autorizadas, no como flujo diario ni autorización para escribir en el proyecto remoto.
 - Responsable de la matriz de decisiones (sección 11): usuario (propietario del proyecto).
 - Decisión 4 (acceso offline): pendiente, no definida.
 - Pendiente: entorno aislado para Fase 3 (no definido).
@@ -46,7 +48,7 @@ Phase 0
 
 ### Phase 2: Lectura autorizada (I1)
 **Status:** in_progress
-- [x] A3: arranque local web y API en SBX, health check sin configuración sensible, servicios solo locales (web 5173; API 3001; health probado)
+- [x] A3: arranque web/API validado en SBX y Windows nativo; Node 24.22.3 y pnpm 12.23.0; puertos web 5173/API 3001; `/health` y proxy web→API respondieron HTTP 200; servicios ligados a loopback
 - [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (guard JWKS implementado; mock 401/403 probado; pendiente JWT firmado real, resolución de perfil/cliente y cuentas A/B)
 - [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (frontend consume `/api/v1`; fixtures y respuestas sintéticas viven en `apps/api/src/mocks`)
 - [ ] A5: catálogo, historial y detalle reales con paginación estable y filtros; mock A5 cerrado (cursor opaco, limit 1-100, campaña/campo y detalle); depende de A0, A4 y del esquema de órdenes de G1
@@ -101,18 +103,18 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Fase 2 en curso. A3 cerrado: web y API arrancan localmente; `/health` respondió `{"status":"ok"}`. A6 cerrado con datos sintéticos: filtros, historial, detalle, carga, vacío y errores 401/403/404/503. A4 tiene un mock de guard probado (401 y 403), pero no es una verificación JWT real.
+Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 42 pruebas y build. A6 cerrado con datos sintéticos: filtros, historial, detalle, carga, vacío y errores 401/403/404/503. A4 sigue pendiente: el guard mock prueba 401/403, pero faltan JWT real firmado, resolución de perfil/cliente y cuentas A/B.
 Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
 A5 y la integración real siguen bloqueadas: decisión 2 para permisos y cuentas de prueba, además de A2 para esquema completo y RLS. En el esquema disponible, los puntos a confirmar son `vista_stock_ppp`, `ordenes.costo_labor_usd` y `operadores_pendientes.password_temp`.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
 Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
-Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.22.3 (`.nvmrc`). Actualizar antes de cerrar Phase 0.
+Entorno local actualizado: fnm instalado por usuario y configurado en el perfil de PowerShell; Node activo `24.22.3` según `.nvmrc`; Corepack activa pnpm `12.23.0` según `packageManager`.
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
 |-------|---------|------------|
-| `pnpm` no reconocido en PowerShell | Primer intento de usar `pnpm` | Se usa `npx --yes pnpm@12.23.0` (versión fijada) |
-| Node local 24.14.0 < 24.22.3 fijado | `pnpm install` con `engine-strict=true` | Se quitó `engine-strict` de `.npmrc`; el pin queda en `.nvmrc` y `engines`. Pendiente actualizar Node local |
+| `pnpm` no reconocido en PowerShell | Primer intento de usar `pnpm` | Resuelto: Corepack activa pnpm `12.23.0` con Node `24.22.3`; el perfil de PowerShell inicializa fnm |
+| Node local 24.14.0 < 24.22.3 fijado | `pnpm install` con `engine-strict=true` | Resuelto: fnm instala/activa Node `24.22.3`, fija esa versión como predeterminada y respeta `.nvmrc`; `pnpm check` pasó con el pin |
 | `schema-remoto.sql` vacío | Revisión de origen | No se lee; se repite el volcado (decisión 1) |
 
 ## Decisions Made
@@ -124,6 +126,7 @@ Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.
 | Backend accede a la base con SUPABASE_URL + SUPABASE_ANON_KEY (interino) | Indicado por el usuario mientras no exista la conexión segura (decisión 1). Debe enviarse el token del usuario para que aplique RLS; nunca service_role |
 | Decisión 1 sigue pendiente: contraseña por canal seguro y volcado completo | El usuario confirmó que aún no está disponible |
 | Plataforma inicial: Vercel; backend: NestJS agnóstico | Plataforma inicial definida por el usuario. Tres ambientes: DEV local, TST y PRD. Dominios propios diferidos. Sin límite de presupuesto definido. Responsable operativo: Usuario propietario. |
+| Desarrollo cotidiano en Windows nativo; Supabase DEV cloud | Decisión expresa del usuario: ejecutar web/API directamente en Windows con Node y pnpm fijados; no usar contenedores como requisito del ciclo diario. No reabrir WSL/WSLC/Docker salvo solicitud expresa. Supabase local/SBX se conserva solo para pruebas aisladas autorizadas. |
 | Ids numéricos como cadenas; userId y clienteId como UUID | Schema.sql: IDs enteros o bigint; perfiles.id y cliente_id son uuid |
 | task_plan.md en la raíz del proyecto y copia en .opencode\plan | Solicitado por el usuario; la copia en `.opencode\plan` aún no existe en el proyecto |
 | AGENTS.md creado en la raíz del proyecto | El proyecto no tenía AGENTS.md; se usa el nivel de proyecto para que aplique al repositorio |
@@ -134,4 +137,3 @@ Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.
 | `packages/contracts` se compila a `dist` antes de API y web | Evita que `tsc` de la API compile fuentes fuera de su `rootDir` |
 | Fixtures en `packages/contracts/fixtures` con pruebas de aislamiento | Mantiene un solo lugar para contratos y ejemplos; no agrega un paquete nuevo |
 | Hallazgo: `operadores_pendientes.password_temp` guarda una contraseña en texto plano | Está en Schema.sql y el prototipo no la usa. Revisar con el usuario antes de I2; no leer datos |
-

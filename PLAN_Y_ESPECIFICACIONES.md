@@ -25,7 +25,8 @@ decisiones marcadas como pendientes no deben resolverse por suposición.
   no documenta de forma completa funciones, vistas, políticas, secuencias
   ni configuración de Supabase.
 - El Supabase local de SBX funciona, pero aún no contiene el esquema de la
-  aplicación. La configuración y el procedimiento de exportación están en
+  aplicación. Se conserva para pruebas aisladas; no es el entorno cotidiano de
+  desarrollo. La configuración y el procedimiento de exportación están en
   [README.md](./README.md).
 - El código referencia `ordenes.costo_labor_usd` y `vista_stock_ppp`, que no
   figuran en el esquema de referencia. Se debe contrastar con el esquema
@@ -56,11 +57,21 @@ garantías de identidad y autorización.
 - **Frontend:** React, TypeScript y Vite; PWA con IndexedDB.
 - **Backend:** Node.js, TypeScript y NestJS, como monolito modular.
 - **Identidad y datos:** Supabase Auth y PostgreSQL existentes.
-- **Local:** Docker SBX; Compose para los servicios de la aplicación y
-  Supabase CLI dentro del sandbox. Los dos usan el Docker interno de SBX.
+- **Desarrollo local vigente:** Windows nativo, ejecutando web y API como
+  procesos Node separados; Node `24.22.3` y pnpm `12.23.0` según los pins del
+  repositorio. Puertos acordados: web `5173`, API `3001`. Supabase para DEV es
+  cloud. No se requieren contenedores para el ciclo cotidiano.
+- **Pruebas aisladas:** SBX/Supabase local se conserva para trabajos que
+  requieran una base aislada y hayan sido autorizados; no reemplaza el entorno
+  DEV cloud ni habilita escrituras en el proyecto remoto.
 - **Despliegue objetivo:** frontend en Vercel; backend Node.js independiente
-  en plataforma a definir; Supabase administrado. Docker es obligatorio para
-  el entorno local, no necesariamente para producción.
+  en plataforma a definir; Supabase administrado. El uso de una imagen de
+  contenedor para el backend se decidirá según el destino de despliegue; no es
+  requisito para desarrollar localmente ni para publicar el frontend estático.
+
+La elección de Windows nativo como entorno de desarrollo queda fijada y no se
+reabre por la disponibilidad de WSL/WSLC o Docker, salvo que el usuario solicite
+expresamente cambiarla.
 
 No usar microservicios, cambiar de proveedor o reemplazar la base como parte
 del primer incremento. Separar módulos por dominio, no introducir nuevas
@@ -258,7 +269,7 @@ credenciales ni usar los mismos archivos compartidos al mismo tiempo.
 | A0 Coordinación | Fijar stack, puertos, scripts, contrato OpenAPI y matriz de decisiones; definir fixtures | Ninguno | Contratos revisados, tareas asignables y sin secretos |
 | A1 Inventario funcional | Inventario por pantalla, reglas, cálculos, permisos y brechas; marcar lo no verificado | Ninguno | Trazabilidad a código y escenarios de prueba, sin afirmar esquema completo |
 | A2 Datos y seguridad | Comparar esquema completo cuando esté disponible; preparar base local, migraciones y RLS de prueba | Acceso al esquema completo; A0 para integración | Reconstrucción local; matriz de permisos con dos clientes; sin cambios remotos |
-| A3 Infraestructura | Preparar ejecución de web/API en SBX, configuración local y CI; documentar arranque y parada | A0 | Inicio reproducible, health checks y servicios solo locales por defecto |
+| A3 Infraestructura | Preparar ejecución cotidiana de web/API en Windows nativo, configuración y CI; conservar SBX para pruebas aisladas autorizadas | A0 | Inicio reproducible, health checks y servicios locales solo en loopback por defecto |
 | A4 Contratos y autenticación | Implementar contratos I1, verificación JWT, resolución autorizada de identidad y errores | A0 | `401`/`403`, sin roles inventados ni claves privilegiadas |
 | A5 Backend consultas | Implementar catálogo e historial/detalle con paginación y contexto del usuario | A0, A4 | Filtros correctos, aislamiento probado, errores diferenciados |
 | A6 Frontend consulta | Implementar acceso, navegación, catálogos y órdenes en modo lectura con mocks de contrato | A0; integración con A4 y A5 | Estados de carga/error/vacío, filtros y navegación móvil |

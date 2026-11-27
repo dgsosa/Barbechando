@@ -1,11 +1,35 @@
 # Barbechando
 
-## Supabase local con Docker Sandboxes
+## Desarrollo local vigente
 
-El entorno local usa Docker Sandboxes (SBX), cuyo Docker es independiente
-de WSLC. No requiere instalar PostgreSQL, Docker Desktop ni Supabase CLI en
-Windows. Los siguientes comandos se ejecutan en PowerShell desde este
-directorio.
+La decisión vigente es desarrollar la web y la API **directamente en Windows**,
+sin requerir WSL, WSLC, Docker ni contenedores para el ciclo diario. Usar las
+versiones fijadas por el proyecto: Node.js `24.22.3` (`.nvmrc`) y pnpm
+`12.23.0` (`packageManager`). Ejecutar desde PowerShell, en terminales separadas:
+
+```powershell
+npx --yes pnpm@12.23.0 install
+npx --yes pnpm@12.23.0 dev:web
+npx --yes pnpm@12.23.0 dev:api
+```
+
+Puertos de desarrollo acordados: web `5173`, API `3001`. La configuración de
+Supabase para DEV apunta al proyecto cloud; usar únicamente variables locales
+ignoradas por Git. No incluir credenciales en imágenes, código ni documentación;
+`service_role` está prohibida en la aplicación.
+
+No reconstruir imágenes por cada cambio: el desarrollo habitual corre con los
+servidores de recarga de Vite y NestJS. El empaquetado con contenedores queda
+para una necesidad futura de CI o despliegue, según se defina el alojamiento
+del backend.
+
+## Entorno aislado opcional: Supabase local con Docker Sandboxes
+
+Esta sección conserva el procedimiento de SBX para pruebas aisladas de la base;
+no forma parte del flujo cotidiano de desarrollo decidido arriba. El Docker de
+SBX es independiente de WSLC y no requiere instalar PostgreSQL, Docker Desktop
+ni Supabase CLI en Windows. Los siguientes comandos se ejecutan en PowerShell
+desde este directorio.
 
 Crear el sandbox una sola vez:
 
