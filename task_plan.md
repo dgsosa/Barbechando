@@ -45,13 +45,13 @@ Phase 0
 - Gate G1: inventario trazable (hecho), lista de accesos directos a Supabase que eluden la API (hecha en A1 §1), comparación de esquemas confirmada (pendiente de A2).
 
 ### Phase 2: Lectura autorizada (I1)
-**Status:** pending
-- [ ] A3: arranque local web y API en SBX, health check sin configuración sensible, servicios solo locales
-- [ ] A4: verificación JWT en API, identidad y cliente desde base, errores 401 y 403 (revisar mecanismo de firma de Supabase en este proyecto)
-- [ ] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío
+**Status:** in_progress
+- [x] A3: arranque local web y API en SBX, health check sin configuración sensible, servicios solo locales (web 5173; API 3001; health probado)
+- [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (mock de 401/403 implementado; JWT real y JWKS pendientes)
+- [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (pantalla y pruebas sintéticas)
 - [ ] A5: catálogo, historial y detalle con paginación estable y filtros; depende de A0, A4 y del esquema de órdenes de G1
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura
-- Gate I1: lectura, aislamiento entre clientes, token ausente/inválido/vencido, nunca clave privilegiada.
+- Gate I1: no cerrado; pendiente JWT real, aislamiento probado, esquema/RLS y cuenta de solo lectura. Nunca clave privilegiada.
 
 ### Phase 3: Escritura y offline (I2, solo entorno aislado)
 **Status:** pending
@@ -101,7 +101,7 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Gate G0 cerrado: contratos, puertos, scripts, fixtures, matriz y escaneo de secretos listos. Fase 2 puede comenzar en modo mocks/local: A3 verifica arranque, A4 define autenticación JWT y A6 construye los estados de carga, error y vacío.
+Fase 2 en curso. A3 cerrado: web y API arrancan localmente; `/health` respondió `{"status":"ok"}`. A6 cerrado con datos sintéticos: filtros, historial, detalle, carga, vacío y errores 401/403/404/503. A4 tiene un mock de guard probado (401 y 403), pero no es una verificación JWT real.
 Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
 A5 y la integración real siguen bloqueadas: decisión 2 para permisos y cuentas de prueba, además de A2 para esquema completo y RLS. En el esquema disponible, los puntos a confirmar son `vista_stock_ppp`, `ordenes.costo_labor_usd` y `operadores_pendientes.password_temp`.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
