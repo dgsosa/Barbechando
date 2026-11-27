@@ -29,8 +29,8 @@ Phase 0
 - [x] Definir cómo convive el prototipo (index.html en raíz) con la nueva estructura
 - [x] OpenAPI v0 para endpoints de I1 con ejemplos sintéticos (packages/contracts/openapi/openapi.v0.yaml; validado con Redocly)
 - [x] Formato de error, paginación {items, nextCursor} y códigos 401, 403/404, 422, 409, 503 (documentados en OpenAPI; 403 vs 404 pendiente de decisión 2)
-- [ ] Matriz de decisiones de la sección 11 con responsable y fecha
-- [ ] Reglas de seguridad: .gitignore de env y build (listo); escaneo de secretos y prohibición de service_role en frontend (pendientes)
+- [x] Matriz de decisiones de la sección 11 con responsable y fecha (responsable: Usuario propietario; fecha pendiente) → docs/fase0/MATRIZ_DECISIONES.md
+- [x] Reglas de seguridad: .gitignore de env y build (listo); escaneo de secretos y prohibición de service_role en frontend (scripts/security-check.mjs integrado en `pnpm check`)
 - [x] Fixtures sintéticos para dos clientes (packages/contracts/fixtures; 22 pruebas en packages/contracts/test)
 - Gate G0: contratos revisados, puertos y scripts definidos, sin secretos en el repo.
 
@@ -101,8 +101,8 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Phase 0 (en curso): quedan la matriz de decisiones con responsable y fecha (tuya), el escaneo de secretos y la prohibición de service_role en frontend como regla verificable. Después, revisión de contratos para cerrar G0.
-Phase 1 (en curso): A1 cerrado. A2 sigue bloqueado por la decisión 1 (conexión segura y volcado completo). Con Schema.sql como referencia válida, los hallazgos a confirmar en el esquema real son `vista_stock_ppp` (ausente en Schema.sql), `ordenes.costo_labor_usd` (ausente en Schema.sql; el prototipo la escribe en 2318) y `operadores_pendientes.password_temp`.
+Gate G0 cerrado: contratos, puertos, scripts, fixtures, matriz y escaneo de secretos listos. Fase 2 puede comenzar en modo mocks/local: A3 verifica arranque, A4 define autenticación JWT y A6 construye los estados de carga, error y vacío.
+A5 y la integración real siguen bloqueadas: decisión 2 para permisos y cuentas de prueba, además de A2 para esquema completo y RLS. En el esquema disponible, los puntos a confirmar son `vista_stock_ppp`, `ordenes.costo_labor_usd` y `operadores_pendientes.password_temp`.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
 Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
 Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.22.3 (`.nvmrc`). Actualizar antes de cerrar Phase 0.

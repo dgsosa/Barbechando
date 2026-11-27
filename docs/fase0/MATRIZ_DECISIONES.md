@@ -1,0 +1,23 @@
+# Matriz de decisiones — sección 11
+
+Responsable general: **Usuario propietario**.
+Fecha de inicio: **Pendiente**.
+
+Esta matriz conserva los estados del plan. Las decisiones no se resuelven por
+suposición. Las fechas específicas se agregan cuando el usuario las confirme.
+
+| # | Decisión | Responsable | Estado | Fecha objetivo | Fecha resuelta | Bloquea | Acción siguiente |
+|---|---|---|---|---|---|---|---|
+| 1 | Contraseña por canal seguro y volcado completo del esquema | Usuario propietario | Pendiente | Pendiente | — | G1, Fase 3 | Obtener acceso seguro y ejecutar el volcado según el procedimiento de `README.md`, sin compartir la cadena ni contraseñas. |
+| 2 | Roles, alcance por usuario y cliente, cuentas de prueba | Usuario propietario | Pendiente | Pendiente | — | Fase 2 (permisos), Fase 3 | Definir roles efectivos, alcance por cliente, operadores/consulta y cuentas sintéticas. |
+| 3 | Uso de órdenes provisionales antes de confirmar | Usuario propietario | Pendiente | Pendiente | — | Fase 3 | Definir si pueden imprimirse, enviarse o ejecutarse y cómo se identifican. |
+| 4 | Acceso offline: plazo, dispositivos compartidos, revocación y cierre de sesión | Usuario propietario | No definida | Pendiente | — | Fase 3 | Definir duración offline, dispositivo compartido, revocación y recuperación de pendientes. |
+| 5 | Numeración, superficies por lote, dosis, redondeo, transiciones y conflictos | Usuario propietario | Pendiente | Pendiente | — | Fase 3 | Validar reglas contra casos aprobados y decidir alcance de numeración y concurrencia. |
+| 6 | Prioridad de dictado, PDF, WhatsApp, Excel, administración y reportes | Usuario propietario | Pendiente | Pendiente | — | Fase 4 | Ordenar módulos y criterios de equivalencia con el prototipo. |
+| 7 | Plataforma backend, dominios, ambientes, presupuesto y responsables | Usuario propietario | Pendiente | Pendiente | — | Fase 5 | Elegir plataforma, dominios, ambientes, presupuesto y operación. |
+
+## Criterio de cierre
+
+Una decisión se marca resuelta solo con texto aprobado por el usuario que
+incluya responsables, alcance, restricciones y fecha. No es suficiente inferir
+una respuesta del prototipo, del esquema o de una práctica actual.
