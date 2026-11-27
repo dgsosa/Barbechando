@@ -10,7 +10,7 @@ const forbidden = [
   {
     name: "service_role en código de aplicación",
     regex: /service_role/i,
-    allowedPath: (path) => /^(AGENTS\.md|task_plan\.md|PLAN_Y_ESPECIFICACIONES\.md|README\.md|packages\/contracts\/openapi\/openapi\.v0\.yaml|packages\/contracts\/test\/fixtures\.test\.ts|scripts\/security-check\.mjs)$/.test(path),
+    allowedPath: (path) => /^(AGENTS\.md|task_plan\.md|PLAN_Y_ESPECIFICACIONES\.md|README\.md|apps\/api\/\.env\.example|apps\/api\/src\/main\.ts|docs\/fase1\/A2-comparacion-esquema\.md|packages\/contracts\/openapi\/openapi\.v0\.yaml|packages\/contracts\/test\/fixtures\.test\.ts|scripts\/security-check\.mjs)$/.test(path),
   },
   {
     name: "cadena de conexión PostgreSQL",

@@ -38,16 +38,16 @@ Phase 0
 **Status:** in_progress
 - [x] A1: inventario por pantalla de index.html (consultas directas, cálculos, permisos aparentes, funciones pendientes: Excel, PDF/WhatsApp, dictado, solicitudes de alta, suscripciones) → docs/fase1/A1-inventario-funcional.md
 - [x] A1: cada punto con referencia de código y marca verificado / no verificado
-- [ ] A2: comparar Schema.sql y schema-remoto.sql contra el código; origen de schema-remoto.sql por confirmar (schema-remoto.sql está vacío; requiere decisión 1). Schema.sql se acepta como referencia válida por indicación del usuario; RLS, funciones, vistas y grants siguen sin verificar.
-- [ ] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (no están en Schema.sql; confirmar en esquema real)
-- [ ] A2: solicitar volcado completo del esquema (sin datos, sin contraseñas en chats ni archivos) por el procedimiento del README. Pendiente: canal seguro (decisión 1)
+- [x] A2: comparar Schema.sql y schema-remoto.sql contra el código → docs/fase1/A2-comparacion-esquema.md
+- [x] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (vista_stock_ppp existe; ordenes.costo_labor_usd no existe; existe presupuesto_labores.costo_labor_usd_ha)
+- [x] A2: solicitar volcado completo del esquema (sin datos); schema-remoto.sql disponible, 126125 bytes
 - [x] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo (sin valores literales; solo referencias env(...))
-- Gate G1: inventario trazable (hecho), lista de accesos directos a Supabase que eluden la API (hecha en A1 §1), comparación de esquemas confirmada (pendiente de A2).
+- Gate G1: cerrado por estructura: inventario trazable (hecho), lista de accesos directos a Supabase (hecha en A1 §1), dump disponible y comparación confirmada (34 tablas iguales, 80 políticas RLS, 10 funciones, 22 vistas). Vista real/RLS pendiente de pruebas con usuarios y decisión 2.
 
 ### Phase 2: Lectura autorizada (I1)
 **Status:** in_progress
 - [x] A3: arranque local web y API en SBX, health check sin configuración sensible, servicios solo locales (web 5173; API 3001; health probado)
-- [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (mock de 401/403 implementado y documentado en Swagger; JWT real y JWKS pendientes)
+- [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (guard JWKS implementado; mock 401/403 probado; pendiente JWT firmado real, resolución de perfil/cliente y cuentas A/B)
 - [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (frontend consume `/api/v1`; fixtures y respuestas sintéticas viven en `apps/api/src/mocks`)
 - [ ] A5: catálogo, historial y detalle reales con paginación estable y filtros; mock A5 cerrado (cursor opaco, limit 1-100, campaña/campo y detalle); depende de A0, A4 y del esquema de órdenes de G1
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura

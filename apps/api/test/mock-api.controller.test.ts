@@ -18,7 +18,18 @@ describe("API mock I1", () => {
     await app.close();
   });
 
-  it("rechaza sin Authorization", async () => {
+  it("rechaza JWT real sin Authorization", async () => {
+    await request(app.getHttpServer()).get("/api/v1/real-me").expect(401);
+  });
+
+  it("informa 503 por JWT real si falta configuración", async () => {
+    await request(app.getHttpServer())
+      .get("/api/v1/real-me")
+      .set("Authorization", "Bearer jwt-sintetico")
+      .expect(503);
+  });
+
+  it("rechaza sin Authorization en mock", async () => {
     await request(app.getHttpServer()).get("/api/v1/me").expect(401);
   });
 

@@ -72,6 +72,21 @@ En desarrollo, abrir **Authorize** e ingresar uno de estos tokens Bearer mock:
 El header `x-mock-error` acepta `401`, `403`, `404` o `503` para simular fallos.
 Estos tokens son exclusivamente locales y no tienen validez como JWT real.
 
+El endpoint adicional `/api/v1/real-me` prepara la verificación JWT real. Requiere
+variables locales en `apps/api/.env.local`:
+
+- `SUPABASE_URL`: URL del proyecto de Supabase.
+- `SUPABASE_ANON_KEY`: clave pública para contexto autenticado; nunca es clave privilegiada.
+- `SUPABASE_AUTH_ISSUER`: opcional si no coincide con `<SUPABASE_URL>/auth/v1`.
+
+El guard obtiene las llaves en `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` y
+verifica firma, issuer y expiración. Define `sub` y `email`, pero todavía no
+resuelve el rol ni `cliente_id` desde `perfiles` y `cliente_operadores`; eso queda
+bloqueado por la decisión 2 y requiere pruebas reales/ficticias.
+
+No definir `SUPABASE_SERVICE_ROLE_KEY`. El arranque rechaza explícitamente esa
+configuración. El backend no debe usar `service_role` como sustituto de identidad.
+
 ## Ambientes y portabilidad
 
 La plataforma inicial es Vercel, con tres ambientes: DEV (local), TST y PRD.
