@@ -54,6 +54,19 @@ reinicios.
 El prototipo `index.html` sigue apuntando a Supabase remoto; abrirlo no lo
 conecta automáticamente a la base local.
 
+## Ambientes y portabilidad
+
+La plataforma inicial es Vercel, con tres ambientes: DEV (local), TST y PRD.
+NestJS y React/Vite se desarrollan sin acoplarse a APIs privadas de Vercel. El
+backend debe seguir ejecutándose como servidor Node independiente y el frontend
+como una aplicación web estática. Las configuraciones y adaptadores específicos
+se incorporarán al prepararse Fase 5, sin hacer que el dominio o proveedor sean
+parte del contrato de aplicación.
+
+Los dominios propios no son necesarios en esta fase. Las URLs asignadas por
+Vercel pueden usarse como referencias temporales para TST y PRD. No se define
+presupuesto operativo ni límite de recursos por ahora.
+
 ## Exportar el esquema existente
 
 En Supabase, abrir el proyecto y usar **Connect** para obtener la cadena de

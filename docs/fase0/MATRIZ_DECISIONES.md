@@ -14,7 +14,7 @@ suposición. Las fechas específicas se agregan cuando el usuario las confirme.
 | 4 | Acceso offline: plazo, dispositivos compartidos, revocación y cierre de sesión | Usuario propietario | No definida | Pendiente | — | Fase 3 | Definir duración offline, dispositivo compartido, revocación y recuperación de pendientes. |
 | 5 | Numeración, superficies por lote, dosis, redondeo, transiciones y conflictos | Usuario propietario | Pendiente | Pendiente | — | Fase 3 | Validar reglas contra casos aprobados y decidir alcance de numeración y concurrencia. |
 | 6 | Prioridad de dictado, PDF, WhatsApp, Excel, administración y reportes | Usuario propietario | Pendiente | Pendiente | — | Fase 4 | Ordenar módulos y criterios de equivalencia con el prototipo. |
-| 7 | Plataforma backend, dominios, ambientes, presupuesto y responsables | Usuario propietario | Pendiente | Pendiente | — | Fase 5 | Elegir plataforma, dominios, ambientes, presupuesto y operación. |
+| 7 | Plataforma backend, dominios, ambientes, presupuesto y responsables | Usuario propietario | Parcialmente definida | Pendiente | — | Fase 5 | Plataforma inicial: Vercel. Backend: NestJS alojable de forma agnóstica. Tres ambientes: DEV (local), TST y PRD. Dominios propios todavía no son necesarios: usar dominios de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario. |
 
 ## Criterio de cierre
 

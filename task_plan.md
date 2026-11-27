@@ -93,7 +93,7 @@ Phase 0
 | 4 | Acceso offline: plazo, dispositivos compartidos, revocación, cierre de sesión | No definida | Phase 3 |
 | 5 | Numeración, superficies por lote, dosis, redondeo, transiciones, conflictos | Pendiente | Phase 3 |
 | 6 | Prioridad de dictado, PDF, WhatsApp, Excel, administración y reportes | Pendiente | Phase 4 |
-| 7 | Plataforma backend, dominios, ambientes, presupuesto, responsables | Pendiente | Phase 5 |
+| 7 | Plataforma backend, dominios, ambientes, presupuesto, responsables | Parcialmente definida | Phase 5 |
 
 Responsable de todas las decisiones: usuario.
 
@@ -102,6 +102,7 @@ Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabas
 
 ## Next Step
 Gate G0 cerrado: contratos, puertos, scripts, fixtures, matriz y escaneo de secretos listos. Fase 2 puede comenzar en modo mocks/local: A3 verifica arranque, A4 define autenticación JWT y A6 construye los estados de carga, error y vacío.
+Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
 A5 y la integración real siguen bloqueadas: decisión 2 para permisos y cuentas de prueba, además de A2 para esquema completo y RLS. En el esquema disponible, los puntos a confirmar son `vista_stock_ppp`, `ordenes.costo_labor_usd` y `operadores_pendientes.password_temp`.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
 Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
@@ -122,6 +123,7 @@ Al instalar el entorno local: Node instalado 24.14.0; el pin del proyecto es 24.
 | Schema.sql como referencia válida del esquema | Indicado por el usuario; RLS, funciones y grants siguen sin verificar |
 | Backend accede a la base con SUPABASE_URL + SUPABASE_ANON_KEY (interino) | Indicado por el usuario mientras no exista la conexión segura (decisión 1). Debe enviarse el token del usuario para que aplique RLS; nunca service_role |
 | Decisión 1 sigue pendiente: contraseña por canal seguro y volcado completo | El usuario confirmó que aún no está disponible |
+| Plataforma inicial: Vercel; backend: NestJS agnóstico | Plataforma inicial definida por el usuario. Tres ambientes: DEV local, TST y PRD. Dominios propios diferidos. Sin límite de presupuesto definido. Responsable operativo: Usuario propietario. |
 | Ids numéricos como cadenas; userId y clienteId como UUID | Schema.sql: IDs enteros o bigint; perfiles.id y cliente_id son uuid |
 | task_plan.md en la raíz del proyecto y copia en .opencode\plan | Solicitado por el usuario; la copia en `.opencode\plan` aún no existe en el proyecto |
 | AGENTS.md creado en la raíz del proyecto | El proyecto no tenía AGENTS.md; se usa el nivel de proyecto para que aplique al repositorio |
