@@ -93,11 +93,25 @@ export function mockCatalogos(cliente: "a" | "b", campana: string): CatalogosRes
   return { ...base, campana };
 }
 
+export function decodeMockCursor(cursor: string): number | null {
+  try {
+    const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { id?: unknown };
+    return typeof decoded.id === "number" ? decoded.id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function encodeMockCursor(id: number): string {
+  return Buffer.from(JSON.stringify({ id }), "utf8").toString("base64url");
+}
+
 export function mockOrdenes(
   cliente: "a" | "b",
   campana: string,
   campoId?: string,
   cursor?: string,
+  limit = 50,
 ): Paginated<OrdenDetalle> {
   const source = cliente === "b" ? [ordenB] : [ordenA];
   let items = source.filter((orden) =>
@@ -106,11 +120,19 @@ export function mockOrdenes(
   );
 
   if (cursor) {
-    const cursorId = Number(cursor);
-    items = items.filter((orden) => Number(orden.id) < cursorId);
+    const cursorId = decodeMockCursor(cursor);
+    if (cursorId !== null) {
+      items = items.filter((orden) => Number(orden.id) < cursorId);
+    }
   }
 
-  return { items, nextCursor: null };
+  const page = items.slice(0, limit);
+  const last = page.at(-1);
+  const nextCursor = items.length > page.length && last
+    ? encodeMockCursor(Number(last.id))
+    : null;
+
+  return { items: page, nextCursor };
 }
 
 export function mockOrdenDetail(cliente: "a" | "b", id: string): OrdenDetalle | null {

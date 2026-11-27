@@ -49,7 +49,7 @@ Phase 0
 - [x] A3: arranque local web y API en SBX, health check sin configuración sensible, servicios solo locales (web 5173; API 3001; health probado)
 - [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (mock de 401/403 implementado y documentado en Swagger; JWT real y JWKS pendientes)
 - [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (frontend consume `/api/v1`; fixtures y respuestas sintéticas viven en `apps/api/src/mocks`)
-- [ ] A5: catálogo, historial y detalle con paginación estable y filtros; depende de A0, A4 y del esquema de órdenes de G1
+- [ ] A5: catálogo, historial y detalle reales con paginación estable y filtros; mock A5 cerrado (cursor opaco, limit 1-100, campaña/campo y detalle); depende de A0, A4 y del esquema de órdenes de G1
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura
 - Gate I1: no cerrado; pendiente JWT real, aislamiento probado, esquema/RLS y cuenta de solo lectura. Nunca clave privilegiada.
 

@@ -71,6 +71,25 @@ describe("API mock I1", () => {
     }
   });
 
+  it("rechaza campaña y límite inválidos con 422", async () => {
+    await request(app.getHttpServer())
+      .get("/api/v1/ordenes?campana=2026&limit=50")
+      .set("Authorization", "Bearer mock:a")
+      .expect(422);
+
+    await request(app.getHttpServer())
+      .get("/api/v1/ordenes?campana=2026-2027&limit=101")
+      .set("Authorization", "Bearer mock:a")
+      .expect(422);
+  });
+
+  it("rechaza un cursor opaco inválido con 422", async () => {
+    await request(app.getHttpServer())
+      .get("/api/v1/ordenes?campana=2026-2027&cursor=basura")
+      .set("Authorization", "Bearer mock:a")
+      .expect(422);
+  });
+
   it("rechaza detalle ajeno con 404", async () => {
     await request(app.getHttpServer())
       .get("/api/v1/ordenes/8101")

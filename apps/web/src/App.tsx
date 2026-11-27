@@ -36,6 +36,7 @@ export function App() {
   const [catalogos, setCatalogos] = useState<CatalogosResponse | null>(null);
   const [ordenes, setOrdenes] = useState<Paginated<OrdenDetalle> | null>(null);
   const [selected, setSelected] = useState<OrdenDetalle | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [simulation, setSimulation] = useState("none");
@@ -53,7 +54,7 @@ export function App() {
 
     Promise.all([
       readApi<CatalogosResponse>(`/api/v1/catalogos?campana=${encodeURIComponent(campana)}`, { headers, signal: controller.signal }),
-      readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}`, { headers, signal: controller.signal }),
+      readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}&limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { headers, signal: controller.signal }),
     ]).then(([nextCatalogos, nextOrdenes]) => {
       setCatalogos(nextCatalogos);
       setOrdenes(nextOrdenes);
@@ -67,11 +68,31 @@ export function App() {
     });
 
     return () => controller.abort();
-  }, [identityMock, campana, campoId, simulation]);
+  }, [identityMock, campana, campoId, cursor, simulation]);
 
-  useEffect(() => { setCampoId(""); }, [identityMock]);
+  useEffect(() => {
+    setCampoId("");
+    setCursor(null);
+  }, [identityMock]);
+
+  useEffect(() => {
+    setCursor(null);
+  }, [campana, campoId, simulation]);
 
   const campos = catalogos?.campos ?? [];
+
+  async function selectOrden(id: string): Promise<void> {
+    const headers: HeadersInit = {
+      Authorization: `Bearer ${identityMock}`,
+      ...(simulation === "none" ? {} : { "x-mock-error": simulation }),
+    };
+    try {
+      const detail = await readApi<OrdenDetalle>(`/api/v1/ordenes/${encodeURIComponent(id)}`, { headers });
+      setSelected(detail);
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "No se pudo cargar el detalle.");
+    }
+  }
 
   return (
     <main style={styles.page}>
@@ -124,7 +145,7 @@ export function App() {
             <ul style={styles.list}>
               {ordenes.items.map((orden) => (
                 <li key={orden.id}>
-                  <button type="button" style={{ ...styles.row, width: "100%", textAlign: "left", background: "white", cursor: "pointer" }} onClick={() => setSelected(orden)}>
+                  <button type="button" style={{ ...styles.row, width: "100%", textAlign: "left", background: "white", cursor: "pointer" }} onClick={() => void selectOrden(orden.id)}>
                     <span><strong>#{orden.numeroOrden ?? "-"}</strong> · {orden.campoNombre ?? "Sin campo"}</span>
                     <span style={styles.muted}>{orden.fecha ?? "Sin fecha"}</span>
                   </button>
@@ -132,6 +153,12 @@ export function App() {
               ))}
             </ul>
             <p style={styles.muted}>Página entregada por API. {ordenes.nextCursor ? "Hay una página siguiente." : "Última página."}</p>
+            {cursor && (
+              <button type="button" onClick={() => setCursor(null)}>Volver a la primera página</button>
+            )}
+            {ordenes.nextCursor && (
+              <button type="button" onClick={() => setCursor(ordenes.nextCursor)}>Siguiente página</button>
+            )}
           </section>
 
           <section style={styles.card}>
