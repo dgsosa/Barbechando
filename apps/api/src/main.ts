@@ -1,9 +1,31 @@
 import { NestFactory } from "@nestjs/core";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix("api/v1", { exclude: ["health"] });
+  app.setGlobalPrefix("api/v1", { exclude: ["health", "docs", "docs-json"] });
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle("Barbechando API")
+    .setDescription("API de lectura I1. Los datos y la autenticación mock son exclusivamente locales; no usan datos reales ni Supabase productivo.")
+    .setVersion("0.1.0-v0")
+    .addBearerAuth(
+      {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description: "Desarrollo: Bearer mock:a, mock:b o mock:valid. Producción: token JWT emitido por Supabase.",
+      },
+      "bearerAuth",
+    )
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup("docs", app, swaggerDocument, {
+    jsonDocumentUrl: "docs-json",
+    customSiteTitle: "Barbechando API - Swagger",
+  });
 
   const port = Number(process.env.PORT ?? 3001);
   const host = process.env.HOST ?? "127.0.0.1";

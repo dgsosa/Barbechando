@@ -54,6 +54,24 @@ reinicios.
 El prototipo `index.html` sigue apuntando a Supabase remoto; abrirlo no lo
 conecta automáticamente a la base local.
 
+## Swagger y pruebas locales
+
+Con la API iniciada, Swagger está disponible en:
+
+- UI: `http://127.0.0.1:3001/docs/`
+- Documento OpenAPI generado: `http://127.0.0.1:3001/docs-json`
+- Documento v0 versionado: `packages/contracts/openapi/openapi.v0.yaml`
+
+En desarrollo, abrir **Authorize** e ingresar uno de estos tokens Bearer mock:
+
+- `mock:a`: Cliente sintético A.
+- `mock:b`: Cliente sintético B.
+- `mock:valid`: identidad sintética A; conserva compatibilidad con las pruebas.
+- `mock:forbidden`: responde 403.
+
+El header `x-mock-error` acepta `401`, `403`, `404` o `503` para simular fallos.
+Estos tokens son exclusivamente locales y no tienen validez como JWT real.
+
 ## Ambientes y portabilidad
 
 La plataforma inicial es Vercel, con tres ambientes: DEV (local), TST y PRD.
