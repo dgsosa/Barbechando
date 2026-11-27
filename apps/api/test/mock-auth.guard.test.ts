@@ -48,4 +48,17 @@ describe("MockAuthGuard", () => {
       clienteId: "11111111-1111-4111-8111-111111111111",
     });
   });
+
+  it("separa Cliente B por identidad mock", () => {
+    const context = contextWithAuthorization("Bearer mock:b") as unknown as {
+      switchToHttp: () => { getRequest: () => { mockIdentity?: unknown } };
+    };
+    expect(guard.canActivate(context as never)).toBe(true);
+    expect(context.switchToHttp().getRequest().mockIdentity).toEqual({
+      userId: "22222222-2222-4222-8222-222222222222",
+      email: "cliente.b@example.test",
+      rol: "cliente",
+      clienteId: "22222222-2222-4222-8222-222222222222",
+    });
+  });
 });

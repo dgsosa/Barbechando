@@ -3,10 +3,14 @@ import type { Request } from "express";
 import { apiError } from "../common/api-error";
 
 export interface MockIdentity {
-  userId: "11111111-1111-4111-8111-111111111111";
-  email: "cliente.a@example.test";
+  userId:
+    | "11111111-1111-4111-8111-111111111111"
+    | "22222222-2222-4222-8222-222222222222";
+  email: "cliente.a@example.test" | "cliente.b@example.test";
   rol: "cliente";
-  clienteId: "11111111-1111-4111-8111-111111111111";
+  clienteId:
+    | "11111111-1111-4111-8111-111111111111"
+    | "22222222-2222-4222-8222-222222222222";
 }
 
 @Injectable()
@@ -35,12 +39,20 @@ export class MockAuthGuard implements CanActivate {
       );
     }
 
-    request.mockIdentity = {
-      userId: "11111111-1111-4111-8111-111111111111",
-      email: "cliente.a@example.test",
-      rol: "cliente",
-      clienteId: "11111111-1111-4111-8111-111111111111",
-    };
+    const isClientB = authorization === "Bearer mock:b";
+    request.mockIdentity = isClientB
+      ? {
+          userId: "22222222-2222-4222-8222-222222222222",
+          email: "cliente.b@example.test",
+          rol: "cliente",
+          clienteId: "22222222-2222-4222-8222-222222222222",
+        }
+      : {
+          userId: "11111111-1111-4111-8111-111111111111",
+          email: "cliente.a@example.test",
+          rol: "cliente",
+          clienteId: "11111111-1111-4111-8111-111111111111",
+        };
 
     return true;
   }

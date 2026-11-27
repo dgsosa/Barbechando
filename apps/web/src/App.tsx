@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CatalogosResponse, OrdenDetalle, Paginated } from "@barbechando/contracts";
-import { loadClienteCatalogos, loadClienteOrdenes } from "./mocks/fixtures";
+import type { ApiErrorBody, CatalogosResponse, OrdenDetalle, Paginated } from "@barbechando/contracts";
 
 const styles = {
   page: { maxWidth: 1120, margin: "0 auto", padding: 24, fontFamily: "system-ui, sans-serif" },
@@ -15,8 +14,23 @@ const styles = {
   error: { border: "1px solid #dc2626", borderRadius: 8, color: "#991b1b", background: "#fef2f2", padding: 12 },
 };
 
+async function readApi<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  if (!response.ok) {
+    let body: ApiErrorBody | null;
+    try {
+      body = await response.json() as ApiErrorBody;
+    } catch {
+      body = null;
+    }
+    const code = body?.error.code ?? `HTTP_${response.status}`;
+    throw new Error(`${response.status} ${code}: ${body?.error.message ?? response.statusText}`);
+  }
+  return response.json() as Promise<T>;
+}
+
 export function App() {
-  const [cliente, setCliente] = useState<"a" | "b">("a");
+  const [identityMock, setIdentityMock] = useState("mock:a");
   const [campana, setCampana] = useState("2026-2027");
   const [campoId, setCampoId] = useState("");
   const [catalogos, setCatalogos] = useState<CatalogosResponse | null>(null);
@@ -27,85 +41,67 @@ export function App() {
   const [simulation, setSimulation] = useState("none");
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     setSelected(null);
 
-    if (simulation !== "none") {
-      const messages: Record<string, string> = {
-        "401": "401 UNAUTHENTICATED: no hay una sesión válida.",
-        "403": "403 FORBIDDEN: el usuario no tiene acceso a este alcance.",
-        "404": "404 NOT_FOUND: el recurso no existe o está fuera de alcance.",
-        "503": "503 SERVICE_UNAVAILABLE: el servicio no está disponible.",
-      };
-      const timer = window.setTimeout(() => {
-        if (cancelled) return;
-        setLoading(false);
-        setCatalogos(null);
-        setOrdenes(null);
-        setError(messages[simulation] ?? "Error simulado");
-      }, 350);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(timer);
-      };
-    }
+    const headers: HeadersInit = {
+      Authorization: `Bearer ${identityMock}`,
+      ...(simulation === "none" ? {} : { "x-mock-error": simulation }),
+    };
 
     Promise.all([
-      loadClienteCatalogos(cliente),
-      loadClienteOrdenes(cliente, campana, campoId, null),
+      readApi<CatalogosResponse>(`/api/v1/catalogos?campana=${encodeURIComponent(campana)}`, { headers, signal: controller.signal }),
+      readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}`, { headers, signal: controller.signal }),
     ]).then(([nextCatalogos, nextOrdenes]) => {
-      if (cancelled) return;
       setCatalogos(nextCatalogos);
       setOrdenes(nextOrdenes);
       setLoading(false);
-    }).catch(() => {
-      if (cancelled) return;
-      setError("No se pudo cargar el conjunto sintético.");
+    }).catch((reason: unknown) => {
+      if (controller.signal.aborted) return;
+      setCatalogos(null);
+      setOrdenes(null);
       setLoading(false);
+      setError(reason instanceof Error ? reason.message : "No se pudo cargar la API sintética.");
     });
 
-    return () => { cancelled = true; };
-  }, [cliente, campana, campoId, simulation]);
+    return () => controller.abort();
+  }, [identityMock, campana, campoId, simulation]);
 
-  useEffect(() => { setCampoId(""); }, [cliente]);
+  useEffect(() => { setCampoId(""); }, [identityMock]);
 
   const campos = catalogos?.campos ?? [];
 
   return (
     <main style={styles.page}>
       <h1>Barbechando · Lectura I1</h1>
-      <p style={styles.muted}>Modo de desarrollo con datos sintéticos. No usa Supabase ni datos reales.</p>
+      <p style={styles.muted}>La interfaz consume la API local; los datos y errores mock viven en el backend.</p>
 
       <section style={{ ...styles.card, marginBottom: 16 }} aria-label="Filtros">
         <div style={styles.controls}>
-          <label style={styles.label}>
-            Cliente ficticio
-            <select style={styles.select} value={cliente} onChange={(event) => setCliente(event.target.value as "a" | "b") }>
-              <option value="a">Cliente Demo A</option>
-              <option value="b">Cliente Demo B</option>
+          <label style={styles.label}>Identidad mock
+            <select style={styles.select} value={identityMock} onChange={(event) => setIdentityMock(event.target.value)}>
+              <option value="mock:a">Cliente Demo A</option>
+              <option value="mock:b">Cliente Demo B</option>
             </select>
           </label>
 
-          <label style={styles.label}>
-            Campaña
+          <label style={styles.label}>Campaña
             <select style={styles.select} value={campana} onChange={(event) => setCampana(event.target.value)}>
               <option value="2026-2027">2026-2027</option>
               <option value="2025-2026">2025-2026</option>
             </select>
           </label>
 
-          <label style={styles.label}>
-            Campo
+          <label style={styles.label}>Campo
             <select style={styles.select} value={campoId} onChange={(event) => setCampoId(event.target.value)}>
               <option value="">Todos los campos</option>
               {campos.map((campo) => <option key={campo.id} value={campo.id}>{campo.nombre}</option>)}
             </select>
           </label>
 
-          <label style={styles.label}>
-            Simular estado HTTP
+          <label style={styles.label}>Simular estado HTTP
             <select style={styles.select} value={simulation} onChange={(event) => setSimulation(event.target.value)}>
               <option value="none">Sin error</option>
               <option value="401">401 no autenticado</option>
@@ -117,7 +113,7 @@ export function App() {
         </div>
       </section>
 
-      {loading && <section style={styles.card} role="status">Cargando catálogos y órdenes sintéticas…</section>}
+      {loading && <section style={styles.card} role="status">Cargando desde la API…</section>}
       {!loading && error && <section style={styles.error} role="alert">{error}</section>}
       {!loading && !error && ordenes?.items.length === 0 && <section style={styles.card} role="status">No hay órdenes para los filtros seleccionados.</section>}
 
@@ -135,7 +131,7 @@ export function App() {
                 </li>
               ))}
             </ul>
-            <p style={styles.muted}>Página sintética. {ordenes.nextCursor ? "Hay una página siguiente." : "Última página."}</p>
+            <p style={styles.muted}>Página entregada por API. {ordenes.nextCursor ? "Hay una página siguiente." : "Última página."}</p>
           </section>
 
           <section style={styles.card}>
