@@ -17,3 +17,5 @@
 - Validación final local: `pnpm check` pasó con Node 24.22.3/pnpm 12.23.0: lint, escaneo de seguridad, typecheck, 49 pruebas y build. Redocly validó el OpenAPI con una advertencia preexistente: `/health` no declara respuesta 4xx.
 - Redocly inicialmente requirió seleccionar binario; se resolvió ejecutando `pnpm dlx --package=@redocly/cli redocly lint ...`.
 - README/Swagger/task_plan actualizados para describir modo mock y lecturas reales; el A2 ahora advierte que el dump contiene `INSERT` cuyos valores no fueron inspeccionados.
+- Se quitó del frontend el selector de modo mock, la identidad sintética y el simulador de errores; el modo real queda como único flujo de la UI, mientras el API conserva mocks para sus pruebas. `pnpm check` pasó nuevamente con 49 tests/build.
+- En la solicitud siguiente se eliminó el selector y los controles mock del frontend; el primer typecheck detectó una etiqueta residual de `authMode`, que se corrigió.

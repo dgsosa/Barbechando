@@ -51,7 +51,7 @@ Phase 0
 **Status:** in_progress
 - [x] A3: arranque web/API validado en SBX y Windows nativo; Node 24.22.3 y pnpm 12.23.0; puertos web 5173/API 3001; `/health` y proxy web→API respondieron HTTP 200; servicios ligados a loopback
 - [ ] A4: verificación JWT real en API, identidad/rol/cliente/campos autorizados, errores 401 y 403 (JWT real confirmado; perfil/rol/cliente/campos ya se resuelven en el API; falta validación real con cuentas A/B)
-- [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (frontend consume `/api/v1`; fixtures y respuestas sintéticas viven en `apps/api/src/mocks`)
+- [x] A6: interfaz de acceso y lectura con estados de carga/error/vacío; el frontend usa Supabase JWT y consume `/api/v1`; los mocks quedan solo para pruebas del API, no hay selector mock en la UI
 - [ ] A5: catálogos/campañas, historial y detalle desde Supabase por JWT, con filtros, campos asignados y cursor estable (implementación y pruebas locales listas; falta probar con Supabase y cuentas A/B)
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura
 - Gate I1: no cerrado; pendiente JWT real, aislamiento probado, esquema/RLS y cuenta de solo lectura. Nunca clave privilegiada.
@@ -104,7 +104,7 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 49 pruebas y build. A6 conserva los fixtures mock. A4/A5 implementados localmente: perfil/rol/cliente/campos se derivan de Supabase con el JWT, catálogos/campañas/historial/detalle son solo SELECT y respetan campos asignados. No se consultó Supabase cloud durante esta implementación; siguiente paso: validación manual con cuenta autorizada y prueba de aislamiento A/B.
+Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 49 pruebas y build. A6 actualizado: el frontend ya no ofrece modo mock; los fixtures quedan solo para pruebas del API. A4/A5 implementados localmente: perfil/rol/cliente/campos se derivan de Supabase con el JWT, catálogos/campañas/historial/detalle son solo SELECT y respetan campos asignados. No se consultó Supabase cloud durante esta implementación; siguiente paso: validación manual con cuenta autorizada y prueba de aislamiento A/B.
 Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
 A5 puede avanzar con las decisiones confirmadas y G1 cerrado; no cerrar A4/A5/I1 hasta probar roles y aislamiento con cuentas A/B. `ordenes.costo_labor_usd` sigue ausente y `operadores_pendientes.password_temp` no debe usarse sin revisión.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.

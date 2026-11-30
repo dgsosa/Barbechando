@@ -37,8 +37,6 @@ async function readApi<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 export function App() {
-  const [identityMock, setIdentityMock] = useState("mock:a");
-  const [authMode, setAuthMode] = useState<"mock" | "real">("mock");
   const [session, setSession] = useState<Session | null>(null);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -51,24 +49,47 @@ export function App() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [simulation, setSimulation] = useState("none");
-
   useEffect(() => {
-    if (!supabase) return;
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    if (!supabase) {
+      setLoading(false);
+      setError("Supabase no está configurado en el frontend.");
+      return;
+    }
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) {
+        setError("No se pudo recuperar la sesión de Supabase.");
+        setLoading(false);
+        return;
+      }
+      setSession(data.session);
+    });
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
     });
-    return () => subscription.subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (authMode === "real" && !session) {
+    if (!supabase) {
       setLoading(false);
       setCatalogos(null);
       setOrdenes(null);
       setSelected(null);
-      setError("Inicie sesión real para consultar la API.");
+      setError("Supabase no está configurado en el frontend.");
+      return;
+    }
+
+    if (!session) {
+      setLoading(false);
+      setCatalogos(null);
+      setOrdenes(null);
+      setSelected(null);
+      setError(null);
       return;
     }
 
@@ -77,42 +98,18 @@ export function App() {
     setError(null);
     setSelected(null);
 
-    const bearer = authMode === "real" ? session?.access_token : identityMock;
-    if (!bearer) return;
-
     const headers: HeadersInit = {
-      Authorization: `Bearer ${bearer}`,
-      ...(authMode === "mock" && simulation !== "none" ? { "x-mock-error": simulation } : {}),
+      Authorization: `Bearer ${session.access_token}`,
     };
 
-    if (authMode === "real") {
-      Promise.all([
-        readApi<{ userId: string; email: string | null; rol: string; clienteId: string | null }>("/api/v1/me", { headers, signal: controller.signal }),
-        readApi<CatalogosResponse>(`/api/v1/catalogos?campana=${encodeURIComponent(campana)}`, { headers, signal: controller.signal }),
-        readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}&limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { headers, signal: controller.signal }),
-      ]).then(([identity, nextCatalogos, nextOrdenes]) => {
-          setCatalogos(nextCatalogos);
-          setOrdenes(nextOrdenes);
-          setSelected(null);
-          setLoading(false);
-          setAuthMessage(`JWT válido · ${identity.rol} · ${identity.email ?? identity.userId}`);
-        })
-        .catch((reason: unknown) => {
-          if (controller.signal.aborted) return;
-          setLoading(false);
-          setCatalogos(null);
-          setOrdenes(null);
-          setError(reason instanceof Error ? reason.message : "No se pudo verificar el JWT.");
-        });
-      return () => controller.abort();
-    }
-
     Promise.all([
+      readApi<{ userId: string; email: string | null; rol: string; clienteId: string | null }>("/api/v1/me", { headers, signal: controller.signal }),
       readApi<CatalogosResponse>(`/api/v1/catalogos?campana=${encodeURIComponent(campana)}`, { headers, signal: controller.signal }),
       readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}&limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { headers, signal: controller.signal }),
-    ]).then(([nextCatalogos, nextOrdenes]) => {
+    ]).then(([identity, nextCatalogos, nextOrdenes]) => {
       setCatalogos(nextCatalogos);
       setOrdenes(nextOrdenes);
+      setAuthMessage(`JWT válido · ${identity.rol} · ${identity.email ?? identity.userId}`);
       setLoading(false);
     }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
@@ -123,12 +120,12 @@ export function App() {
     });
 
     return () => controller.abort();
-  }, [identityMock, campana, campoId, cursor, simulation, authMode, session]);
+  }, [campana, campoId, cursor, session]);
 
   useEffect(() => {
     setCampoId("");
     setCursor(null);
-  }, [identityMock, authMode]);
+  }, [session?.user.id]);
 
   useEffect(() => {
     const availableCampanas = catalogos?.campanas ?? [];
@@ -142,7 +139,7 @@ export function App() {
 
   useEffect(() => {
     setCursor(null);
-  }, [campana, campoId, simulation]);
+  }, [campana, campoId]);
 
   const campos = catalogos?.campos ?? [];
 
@@ -171,16 +168,18 @@ export function App() {
   async function logoutReal(): Promise<void> {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
+    setCatalogos(null);
+    setOrdenes(null);
+    setSelected(null);
+    setError(null);
     setAuthMessage(null);
   }
 
   async function selectOrden(id: string): Promise<void> {
-    const bearer = authMode === "real" ? session?.access_token : identityMock;
-    if (!bearer) return;
+    if (!session) return;
 
     const headers: HeadersInit = {
-      Authorization: `Bearer ${bearer}`,
-      ...(authMode === "mock" && simulation !== "none" ? { "x-mock-error": simulation } : {}),
+      Authorization: `Bearer ${session.access_token}`,
     };
     try {
       const detail = await readApi<OrdenDetalle>(`/api/v1/ordenes/${encodeURIComponent(id)}`, { headers });
@@ -193,24 +192,10 @@ export function App() {
   return (
     <main style={styles.page}>
       <h1>Barbechando · Lectura I1</h1>
-      <p style={styles.muted}>La interfaz consume la API local: datos sintéticos en modo mock y lecturas de Supabase con JWT/RLS en modo real.</p>
+      <p style={styles.muted}>La interfaz consulta Supabase de forma segura mediante el API y el JWT de la sesión.</p>
 
       <section style={{ ...styles.card, marginBottom: 16 }} aria-label="Filtros">
         <div style={styles.controls}>
-          <label style={styles.label}>Modo de autenticación
-            <select style={styles.select} value={authMode} onChange={(event) => setAuthMode(event.target.value as "mock" | "real") }>
-              <option value="mock">Mock local</option>
-              <option value="real" disabled={!supabase}>JWT real Supabase</option>
-            </select>
-          </label>
-
-          {authMode === "mock" && <label style={styles.label}>Identidad mock
-            <select style={styles.select} value={identityMock} onChange={(event) => setIdentityMock(event.target.value)}>
-              <option value="mock:a">Cliente Demo A</option>
-              <option value="mock:b">Cliente Demo B</option>
-            </select>
-          </label>}
-
           <label style={styles.label}>Campaña
             <select style={styles.select} value={campana} onChange={(event) => setCampana(event.target.value)}>
               {(catalogos?.campanas ?? [campana]).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
@@ -224,37 +209,27 @@ export function App() {
             </select>
           </label>
 
-          {authMode === "mock" && <label style={styles.label}>Simular estado HTTP
-            <select style={styles.select} value={simulation} onChange={(event) => setSimulation(event.target.value)}>
-              <option value="none">Sin error</option>
-              <option value="401">401 no autenticado</option>
-              <option value="403">403 sin permiso</option>
-              <option value="404">404 no encontrado</option>
-              <option value="503">503 servicio no disponible</option>
-            </select>
-          </label>}
-
-          {authMode === "real" && (
-            <form style={{ display: "grid", gap: 8, minWidth: 240 }} onSubmit={(event) => void loginReal(event)}>
+          <div style={{ display: "grid", gap: 8, minWidth: 240 }}>
               {session ? (
                 <>
-                  <strong>Sesión real activa</strong>
+                  <strong>Sesión Supabase activa: {session.user.email ?? "usuario autenticado"}</strong>
                   <button type="button" onClick={() => void logoutReal()}>Cerrar sesión</button>
                 </>
               ) : (
                 <>
-                  <label style={styles.label}>Email
-                    <input type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} autoComplete="username" />
-                  </label>
-                  <label style={styles.label}>Contraseña
-                    <input type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} autoComplete="current-password" />
-                  </label>
-                  <button type="submit">Iniciar sesión real</button>
+                  <form style={{ display: "grid", gap: 8 }} onSubmit={(event) => void loginReal(event)}>
+                    <label style={styles.label}>Email
+                      <input type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} autoComplete="username" required />
+                    </label>
+                    <label style={styles.label}>Contraseña
+                      <input type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} autoComplete="current-password" required />
+                    </label>
+                    <button type="submit" disabled={!supabase}>Iniciar sesión</button>
+                  </form>
                 </>
               )}
               {authMessage && <small>{authMessage}</small>}
-            </form>
-          )}
+          </div>
         </div>
       </section>
 
@@ -305,7 +280,7 @@ export function App() {
 
       {!loading && !error && catalogos && (
         <section style={{ ...styles.card, marginTop: 16 }}>
-          <h2>Catálogos {authMode === "real" ? "de Supabase" : "de prueba"}</h2>
+          <h2>Catálogos de Supabase</h2>
           <p>{catalogos.campos.length} campos · {catalogos.lotes.length} lotes · {catalogos.cultivos.length} cultivos · {catalogos.labores.length} labores · {catalogos.insumos.length} insumos</p>
         </section>
       )}
