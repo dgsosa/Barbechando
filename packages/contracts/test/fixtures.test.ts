@@ -25,6 +25,7 @@ interface Cliente {
 
 interface Catalogos {
   campana: string;
+  campanas: string[];
   campos: { id: string; depositoId: string | null }[];
   lotes: { id: string; campoId: string }[];
   cultivos: { id: string }[];
@@ -100,6 +101,8 @@ describe.each([
   const { catalogos, ordenes } = fixture;
 
   it("tiene IDs numéricos como cadenas y decimales válidos", () => {
+    expect(catalogos.campanas).toContain(catalogos.campana);
+    for (const campana of catalogos.campanas) expect(campana).toMatch(CAMPANA);
     const todosIds = [
       ...idsDe(catalogos.campos),
       ...idsDe(catalogos.lotes),

@@ -13,7 +13,7 @@
 - `ordenes.costo_labor_usd` no existe.
 - Existe `presupuesto_labores.costo_labor_usd_ha`, que es otra columna y pertenece a presupuestos laborales.
 - El esquema real incluye muchas vistas adicionales que no estaban listadas en `Schema.sql`.
-- `schema-remoto.sql` contiene definiciones de esquema, RLS y grants, no datos de filas.
+- `schema-remoto.sql` contiene DDL/RLS/grants y cinco sentencias `INSERT` hacia tablas de Auth/perfiles/vínculos. Sus valores no se inspeccionaron; no se afirma que el dump esté libre de datos, no se versiona y no debe copiarse a reportes.
 
 ## Tablas
 
@@ -126,12 +126,12 @@ El dump contiene vistas que no están materializadas en `Schema.sql` como estruc
 
 ## Gate G1
 
-Puede cerrarse la comparación de estructura:
+El usuario confirma que G1 está cerrado. La comparación de estructura registra:
 
 - Tablas: iguales.
 - RLS: presente en las 34 tablas del esquema remoto.
 - Políticas: verificadas por conteo y inventario.
 - Funciones y vistas: disponibles en el dump.
-- Brechas: acceso funcional y cuentas de prueba siguen pendientes (decisión 2).
+- Brechas para cerrar I1: acceso funcional y cuentas de prueba A/B (decisión 2 parcialmente resuelta).
 
 La integración I1 real no se considera cerrada hasta probar JWT, rol, cliente y aislamiento con dos identidades reales/ficticias sobre el esquema remoto.

@@ -86,7 +86,7 @@ Con la API iniciada, Swagger está disponible en:
 - Documento OpenAPI generado: `http://127.0.0.1:3001/docs-json`
 - Documento v0 versionado: `packages/contracts/openapi/openapi.v0.yaml`
 
-En desarrollo, abrir **Authorize** e ingresar uno de estos tokens Bearer mock:
+Para probar el modo mock en desarrollo, abrir **Authorize** e ingresar uno de estos tokens Bearer:
 
 - `mock:a`: Cliente sintético A.
 - `mock:b`: Cliente sintético B.
@@ -94,19 +94,28 @@ En desarrollo, abrir **Authorize** e ingresar uno de estos tokens Bearer mock:
 - `mock:forbidden`: responde 403.
 
 El header `x-mock-error` acepta `401`, `403`, `404` o `503` para simular fallos.
-Estos tokens son exclusivamente locales y no tienen validez como JWT real.
+Estos tokens solo sirven en desarrollo y no tienen validez como JWT real.
 
-El endpoint adicional `/api/v1/real-me` prepara la verificación JWT real. Requiere
-variables locales en `apps/api/.env.local`:
+Para probar lecturas reales, cambiar el modo de autenticación de la web a
+**JWT real Supabase** e iniciar sesión. La API valida el JWT y `/api/v1/me`
+resuelve el rol desde `perfiles`, el cliente desde la relación correspondiente
+y el alcance de campos desde `usuario_campos`. Los endpoints de catálogos,
+historial y detalle ejecutan solo consultas `SELECT` con el JWT del usuario,
+por lo que se aplican las políticas RLS; nunca aceptan rol o cliente del cuerpo.
+`/api/v1/real-me` se conserva como comprobación mínima del JWT.
+
+La API y Vite cargan las variables locales ignoradas por Git desde
+`apps/api/.env.dev`:
 
 - `SUPABASE_URL`: URL del proyecto de Supabase.
 - `SUPABASE_ANON_KEY`: clave pública para contexto autenticado; nunca es clave privilegiada.
 - `SUPABASE_AUTH_ISSUER`: opcional si no coincide con `<SUPABASE_URL>/auth/v1`.
 
 El guard obtiene las llaves en `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` y
-verifica firma, issuer y expiración. Define `sub` y `email`, pero todavía no
-resuelve el rol ni `cliente_id` desde `perfiles` y `cliente_operadores`; eso queda
-bloqueado por la decisión 2 y requiere pruebas reales/ficticias.
+verifica firma, issuer y expiración. El rol `cliente` accede a los campos de su
+cliente; `operador` y `consulta` solo a los campos asignados; `admin` tiene
+alcance global según RLS. La prueba de aislamiento con cuentas A/B todavía está
+pendiente. No compartir la salida de `supabase status`, tokens ni contraseñas.
 
 No definir `SUPABASE_SERVICE_ROLE_KEY`. El arranque rechaza explícitamente esa
 configuración. El backend no debe usar `service_role` como sustituto de identidad.

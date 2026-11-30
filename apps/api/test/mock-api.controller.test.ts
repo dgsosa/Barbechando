@@ -33,6 +33,20 @@ describe("API mock I1", () => {
     await request(app.getHttpServer()).get("/api/v1/me").expect(401);
   });
 
+  it("no interpreta un Bearer ajeno al prefijo mock como Cliente A", async () => {
+    const previousUrl = process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_URL;
+    try {
+      await request(app.getHttpServer())
+        .get("/api/v1/catalogos?campana=2026-2027")
+        .set("Authorization", "Bearer not-a-mock-token")
+        .expect(503);
+    } finally {
+      if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = previousUrl;
+    }
+  });
+
   it("devuelve identidad desde el token mock", async () => {
     const response = await request(app.getHttpServer())
       .get("/api/v1/me")

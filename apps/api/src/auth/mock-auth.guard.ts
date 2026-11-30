@@ -39,6 +39,16 @@ export class MockAuthGuard implements CanActivate {
       );
     }
 
+    if (authorization !== "Bearer mock:a" && authorization !== "Bearer mock:b" && authorization !== "Bearer mock:valid") {
+      throw apiError(
+        "UNAUTHENTICATED",
+        "Sesión no válida o vencida",
+        HttpStatus.UNAUTHORIZED,
+        [],
+        "req_mock_token_invalid",
+      );
+    }
+
     const isClientB = authorization === "Bearer mock:b";
     request.mockIdentity = isClientB
       ? {

@@ -8,7 +8,7 @@ async function bootstrap(): Promise<void> {
   if (process.env.NODE_ENV !== "production") {
     const envFile = process.env.ENV_FILE
       ? resolve(process.cwd(), process.env.ENV_FILE)
-      : resolve(process.cwd(), "apps/api/.env.dev");
+      : resolve(__dirname, "../.env.dev");
     loadEnv({ path: envFile, override: false });
   }
 
@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle("Barbechando API")
-    .setDescription("API de lectura I1. Los datos y la autenticación mock son exclusivamente locales; no usan datos reales ni Supabase productivo.")
+    .setDescription("API de lectura I1: conserva datos mock locales y permite lecturas autenticadas de Supabase con el JWT del usuario y RLS. No expone rutas de escritura.")
     .setVersion("0.1.0-v0")
     .addBearerAuth(
       {

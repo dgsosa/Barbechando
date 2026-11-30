@@ -2,9 +2,13 @@ import { Controller, Get, HttpStatus, Param, Query, Req, UseGuards } from "@nest
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import type { CatalogosResponse, OrdenDetalle, Paginated } from "@barbechando/contracts";
-import { MockAuthGuard, type MockIdentity } from "../auth/mock-auth.guard";
+import type { MockIdentity } from "../auth/mock-auth.guard";
+import { ReadAuthGuard } from "../auth/read-auth.guard";
 import { apiError } from "../common/api-error";
-import { decodeMockCursor, mockCatalogos, mockOrdenDetail, mockOrdenes } from "./fixtures";
+import { decodeCursor } from "../common/cursor";
+import { mockCatalogos, mockOrdenDetail, mockOrdenes } from "./fixtures";
+import { SupabaseReadService } from "../identity/supabase-read.service";
+import type { VerifiedIdentity } from "../auth/jwt-auth.guard";
 
 type MockClient = "a" | "b";
 
@@ -12,20 +16,21 @@ type MockClient = "a" | "b";
 @ApiBearerAuth("bearerAuth")
 @ApiHeader({ name: "x-mock-error", required: false, enum: ["401", "403", "404", "503"], description: "Solo desarrollo: simula una respuesta HTTP." })
 @Controller()
-@UseGuards(MockAuthGuard)
+@UseGuards(ReadAuthGuard)
 export class MockApiController {
+  constructor(private readonly supabaseReads: SupabaseReadService) {}
+
   @Get("catalogos")
-  @ApiOperation({ summary: "Catálogos sintéticos por campaña" })
+  @ApiOperation({ summary: "Catálogos autorizados por campaña" })
   @ApiQuery({ name: "campana", required: true, example: "2026-2027" })
-  @ApiResponse({ status: 200, description: "Catálogos visibles para el cliente mock" })
+  @ApiResponse({ status: 200, description: "Catálogos visibles para la identidad autenticada" })
   @ApiResponse({ status: 401, description: "Sin sesión válida" })
   @ApiResponse({ status: 403, description: "Sin permiso" })
   @ApiResponse({ status: 503, description: "Servicio no disponible" })
-  catalogos(
+  async catalogos(
     @Query("campana") campana: string,
-    @Req() request: Request & { mockIdentity: MockIdentity },
-  ): CatalogosResponse {
-    this.throwSimulatedError(request);
+    @Req() request: Request & { mockIdentity?: MockIdentity; identity?: VerifiedIdentity },
+  ): Promise<CatalogosResponse> {
 
     const selectedCampana = campana ?? "2026-2027";
     if (!/^\d{4}-\d{4}$/.test(selectedCampana)) {
@@ -34,12 +39,15 @@ export class MockApiController {
       ], "req_mock_422_campana");
     }
 
-    const cliente = this.clientFromIdentity(request);
-    return mockCatalogos(cliente, selectedCampana);
+    if (request.mockIdentity) {
+      this.throwSimulatedError(request);
+      return mockCatalogos(this.clientFromIdentity(request as Request & { mockIdentity: MockIdentity }), selectedCampana);
+    }
+    return this.supabaseReads.catalogos(selectedCampana, request);
   }
 
   @Get("ordenes")
-  @ApiOperation({ summary: "Historial sintético paginado" })
+  @ApiOperation({ summary: "Historial autorizado paginado" })
   @ApiQuery({ name: "campana", required: true, example: "2026-2027" })
   @ApiQuery({ name: "campoId", required: false, example: "1001" })
   @ApiQuery({ name: "cursor", required: false })
@@ -47,14 +55,13 @@ export class MockApiController {
   @ApiResponse({ status: 200, description: "Página de órdenes" })
   @ApiResponse({ status: 401, description: "Sin sesión válida" })
   @ApiResponse({ status: 403, description: "Sin permiso" })
-  ordenes(
+  async ordenes(
     @Query("campana") campana: string,
     @Query("campoId") campoId: string,
     @Query("cursor") cursor: string,
     @Query("limit") limitParam: string,
-    @Req() request: Request & { mockIdentity: MockIdentity },
-  ): Paginated<OrdenDetalle> {
-    this.throwSimulatedError(request);
+    @Req() request: Request & { mockIdentity?: MockIdentity; identity?: VerifiedIdentity },
+  ): Promise<Paginated<OrdenDetalle>> {
 
     const selectedCampana = campana ?? "2026-2027";
     if (!/^\d{4}-\d{4}$/.test(selectedCampana)) {
@@ -70,14 +77,17 @@ export class MockApiController {
       ], "req_mock_422_limit");
     }
 
-    if (cursor && decodeMockCursor(cursor) === null) {
+    if (cursor && decodeCursor(cursor) === null) {
       throw apiError("VALIDATION_ERROR", "Cursor no válido", HttpStatus.UNPROCESSABLE_ENTITY, [
         { field: "cursor", message: "Cursor opaco no válido" },
       ], "req_mock_422_cursor");
     }
 
-    const cliente = this.clientFromIdentity(request);
-    return mockOrdenes(cliente, selectedCampana, campoId, cursor, limit);
+    if (request.mockIdentity) {
+      this.throwSimulatedError(request);
+      return mockOrdenes(this.clientFromIdentity(request as Request & { mockIdentity: MockIdentity }), selectedCampana, campoId, cursor, limit);
+    }
+    return this.supabaseReads.ordenes(selectedCampana, campoId, cursor, limit, request);
   }
 
   @Get("ordenes/:id")
@@ -85,17 +95,20 @@ export class MockApiController {
   @ApiParam({ name: "id", required: true, example: "8001" })
   @ApiResponse({ status: 200, description: "Detalle de la orden" })
   @ApiResponse({ status: 404, description: "Orden inexistente o fuera de alcance" })
-  ordenDetail(
+  async ordenDetail(
     @Param("id") id: string,
-    @Req() request: Request & { mockIdentity: MockIdentity },
-  ): OrdenDetalle {
-    this.throwSimulatedError(request);
-    const cliente = this.clientFromIdentity(request);
-    const orden = mockOrdenDetail(cliente, id);
-    if (!orden) {
-      throw apiError("NOT_FOUND", "Recurso no encontrado", HttpStatus.NOT_FOUND, [], "req_mock_not_found");
+    @Req() request: Request & { mockIdentity?: MockIdentity; identity?: VerifiedIdentity },
+  ): Promise<OrdenDetalle> {
+    if (request.mockIdentity) {
+      this.throwSimulatedError(request);
+      const cliente = this.clientFromIdentity(request as Request & { mockIdentity: MockIdentity });
+      const orden = mockOrdenDetail(cliente, id);
+      if (!orden) {
+        throw apiError("NOT_FOUND", "Recurso no encontrado", HttpStatus.NOT_FOUND, [], "req_mock_not_found");
+      }
+      return orden;
     }
-    return orden;
+    return this.supabaseReads.ordenDetalle(id, request);
   }
 
   private clientFromIdentity(request: Request & { mockIdentity: MockIdentity }): MockClient {

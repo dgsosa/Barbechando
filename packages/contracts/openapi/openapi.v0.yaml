@@ -97,6 +97,9 @@ paths:
                 $ref: "#/components/schemas/Catalogos"
               example:
                 campana: "2026-2027"
+                campanas:
+                  - "2026-2027"
+                  - "2025-2026"
                 campos:
                   - id: "1001"
                     nombre: Campo Demo Norte
@@ -379,8 +382,8 @@ components:
           enum: [ok]
     Rol:
       type: string
-      enum: [central, admin, cliente, operador, lectura, consulta]
-      description: Valores de perfiles.rol en Schema.sql. Alcance por usuario pendiente de la decisión 2.
+      enum: [admin, cliente, operador, consulta]
+      description: Roles canónicos. Los valores antiguos central y lectura se normalizan a admin y consulta.
     Me:
       type: object
       required: [userId, email, rol, clienteId]
@@ -389,12 +392,16 @@ components:
         userId:
           $ref: "#/components/schemas/Uuid"
         email:
-          type: string
-          format: email
+          oneOf:
+            - type: string
+              format: email
+            - type: "null"
         rol:
           $ref: "#/components/schemas/Rol"
         clienteId:
-          $ref: "#/components/schemas/Uuid"
+          oneOf:
+            - $ref: "#/components/schemas/Uuid"
+            - type: "null"
     Campo:
       type: object
       required: [id, nombre, firma, depositoId]
@@ -471,12 +478,17 @@ components:
             - type: "null"
     Catalogos:
       type: object
-      required: [campana, campos, lotes, cultivos, labores, tiposInsumo, insumos]
+      required: [campana, campanas, campos, lotes, cultivos, labores, tiposInsumo, insumos]
       additionalProperties: false
       properties:
         campana:
           type: string
           pattern: "^\\d{4}-\\d{4}$"
+        campanas:
+          type: array
+          items:
+            type: string
+            pattern: "^\\d{4}-\\d{4}$"
         campos:
           type: array
           items:

@@ -6,6 +6,7 @@ import type {
   Rol,
   Uuid,
 } from "@barbechando/contracts";
+import { decodeCursor, encodeCursor } from "../common/cursor";
 
 export const MOCK_CLIENTE_A: Uuid = "11111111-1111-4111-8111-111111111111";
 export const MOCK_CLIENTE_B: Uuid = "22222222-2222-4222-8222-222222222222";
@@ -30,6 +31,7 @@ export function mockIdentity(cliente: "a" | "b" = "a"): MeResponse {
 
 const catalogosA: CatalogosResponse = {
   campana: "2026-2027",
+  campanas: ["2026-2027", "2025-2026"],
   campos: [{ id: "1001", nombre: "Campo Demo Norte", firma: "Firma Demo A", depositoId: "5001" }],
   lotes: [{ id: "2001", nombre: "Lote 1", campoId: "1001", superficieHa: "120.50" }],
   cultivos: [{ id: "3001", nombre: "Soja Demo" }],
@@ -40,6 +42,7 @@ const catalogosA: CatalogosResponse = {
 
 const catalogosB: CatalogosResponse = {
   campana: "2026-2027",
+  campanas: ["2026-2027", "2025-2026"],
   campos: [{ id: "1101", nombre: "Campo Demo Oeste", firma: "Firma Demo B", depositoId: "5101" }],
   lotes: [{ id: "2101", nombre: "Lote Oeste 1", campoId: "1101", superficieHa: "60.00" }],
   cultivos: [{ id: "3101", nombre: "Trigo demo" }],
@@ -94,16 +97,14 @@ export function mockCatalogos(cliente: "a" | "b", campana: string): CatalogosRes
 }
 
 export function decodeMockCursor(cursor: string): number | null {
-  try {
-    const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { id?: unknown };
-    return typeof decoded.id === "number" ? decoded.id : null;
-  } catch {
-    return null;
-  }
+  const id = decodeCursor(cursor);
+  if (!id) return null;
+  const parsed = Number(id);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 export function encodeMockCursor(id: number): string {
-  return Buffer.from(JSON.stringify({ id }), "utf8").toString("base64url");
+  return encodeCursor(String(id));
 }
 
 export function mockOrdenes(
@@ -141,5 +142,5 @@ export function mockOrdenDetail(cliente: "a" | "b", id: string): OrdenDetalle | 
 }
 
 export function mockRoles(): Rol[] {
-  return ["central", "admin", "cliente", "operador", "lectura", "consulta"];
+  return ["admin", "cliente", "operador", "consulta"];
 }

@@ -44,11 +44,9 @@ export interface HealthResponse {
 }
 
 export const ROLES = [
-  "central",
   "admin",
   "cliente",
   "operador",
-  "lectura",
   "consulta",
 ] as const;
 
@@ -56,9 +54,9 @@ export type Rol = (typeof ROLES)[number];
 
 export interface MeResponse {
   userId: Uuid;
-  email: string;
+  email: string | null;
   rol: Rol;
-  clienteId: Uuid;
+  clienteId: Uuid | null;
 }
 
 export interface Campo {
@@ -100,6 +98,7 @@ export interface Insumo {
 
 export interface CatalogosResponse {
   campana: string;
+  campanas: string[];
   campos: Campo[];
   lotes: Lote[];
   cultivos: Cultivo[];

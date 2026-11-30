@@ -14,6 +14,7 @@ function mockApiFetch(campana = "2026-2027") {
     if (path.startsWith("/api/v1/catalogos")) {
       return new Response(JSON.stringify({
         campana,
+        campanas: ["2026-2027", "2025-2026"],
         campos: [{ id: "1001", nombre: "Campo Demo Norte", firma: "Firma Demo A", depositoId: "5001" }],
         lotes: [{ id: "2001", nombre: "Lote 1", campoId: "1001", superficieHa: "120.50" }],
         cultivos: [{ id: "3001", nombre: "Soja Demo" }],
@@ -82,7 +83,7 @@ describe("App I1 vía HTTP", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const path = String(input);
       if (path.startsWith("/api/v1/catalogos")) {
-        return new Response(JSON.stringify({ campana: "2026-2027", campos: [], lotes: [], cultivos: [], labores: [], tiposInsumo: [], insumos: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ campana: "2026-2027", campanas: ["2026-2027"], campos: [], lotes: [], cultivos: [], labores: [], tiposInsumo: [], insumos: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       return new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200, headers: { "Content-Type": "application/json" } });
     }));

@@ -86,13 +86,16 @@ export function App() {
     };
 
     if (authMode === "real") {
-      readApi<{ userId: string; email: string | null }>("/api/v1/real-me", { headers, signal: controller.signal })
-        .then((identity) => {
-          setCatalogos(null);
-          setOrdenes(null);
+      Promise.all([
+        readApi<{ userId: string; email: string | null; rol: string; clienteId: string | null }>("/api/v1/me", { headers, signal: controller.signal }),
+        readApi<CatalogosResponse>(`/api/v1/catalogos?campana=${encodeURIComponent(campana)}`, { headers, signal: controller.signal }),
+        readApi<Paginated<OrdenDetalle>>(`/api/v1/ordenes?campana=${encodeURIComponent(campana)}&campoId=${encodeURIComponent(campoId)}&limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { headers, signal: controller.signal }),
+      ]).then(([identity, nextCatalogos, nextOrdenes]) => {
+          setCatalogos(nextCatalogos);
+          setOrdenes(nextOrdenes);
           setSelected(null);
           setLoading(false);
-          setAuthMessage(`JWT válido: ${identity.email ?? identity.userId}`);
+          setAuthMessage(`JWT válido · ${identity.rol} · ${identity.email ?? identity.userId}`);
         })
         .catch((reason: unknown) => {
           if (controller.signal.aborted) return;
@@ -116,7 +119,7 @@ export function App() {
       setCatalogos(null);
       setOrdenes(null);
       setLoading(false);
-      setError(reason instanceof Error ? reason.message : "No se pudo cargar la API sintética.");
+      setError(reason instanceof Error ? reason.message : "No se pudo cargar la API.");
     });
 
     return () => controller.abort();
@@ -125,7 +128,17 @@ export function App() {
   useEffect(() => {
     setCampoId("");
     setCursor(null);
-  }, [identityMock]);
+  }, [identityMock, authMode]);
+
+  useEffect(() => {
+    const availableCampanas = catalogos?.campanas ?? [];
+    const firstAvailableCampana = availableCampanas[0];
+    if (firstAvailableCampana && !availableCampanas.includes(campana)) {
+      setCampana(firstAvailableCampana);
+      setCampoId("");
+      setCursor(null);
+    }
+  }, [campana, catalogos?.campanas]);
 
   useEffect(() => {
     setCursor(null);
@@ -180,7 +193,7 @@ export function App() {
   return (
     <main style={styles.page}>
       <h1>Barbechando · Lectura I1</h1>
-      <p style={styles.muted}>La interfaz consume la API local; los datos y errores mock viven en el backend.</p>
+      <p style={styles.muted}>La interfaz consume la API local: datos sintéticos en modo mock y lecturas de Supabase con JWT/RLS en modo real.</p>
 
       <section style={{ ...styles.card, marginBottom: 16 }} aria-label="Filtros">
         <div style={styles.controls}>
@@ -200,8 +213,7 @@ export function App() {
 
           <label style={styles.label}>Campaña
             <select style={styles.select} value={campana} onChange={(event) => setCampana(event.target.value)}>
-              <option value="2026-2027">2026-2027</option>
-              <option value="2025-2026">2025-2026</option>
+              {(catalogos?.campanas ?? [campana]).map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
             </select>
           </label>
 
@@ -293,7 +305,7 @@ export function App() {
 
       {!loading && !error && catalogos && (
         <section style={{ ...styles.card, marginTop: 16 }}>
-          <h2>Catálogos sintéticos</h2>
+          <h2>Catálogos {authMode === "real" ? "de Supabase" : "de prueba"}</h2>
           <p>{catalogos.campos.length} campos · {catalogos.lotes.length} lotes · {catalogos.cultivos.length} cultivos · {catalogos.labores.length} labores · {catalogos.insumos.length} insumos</p>
         </section>
       )}

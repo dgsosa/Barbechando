@@ -10,6 +10,7 @@ Phase 0
 - Stack aprobado: pnpm, Node LTS fijado, React + TypeScript + Vite (web), NestJS + TypeScript (api, monolito modular).
 - Desarrollo cotidiano fijado en Windows nativo: web y API como procesos Node separados, sin WSL/WSLC/Docker obligatorios ni contenedores para cada cambio. Node `24.22.3`, pnpm `12.23.0`; puertos documentados web `5173` y API `3001`.
 - Supabase de DEV: proyecto cloud por ahora. SBX/Supabase local queda reservado para pruebas aisladas autorizadas, no como flujo diario ni autorización para escribir en el proyecto remoto.
+- Roles confirmados: `cliente` es el usuario principal de un único cliente y administra sus campos/usuarios/roles; sus usuarios son `operador` o `consulta`; `admin` tiene alcance global. Operadores y consultas ven solo los campos asignados.
 - Responsable de la matriz de decisiones (sección 11): usuario (propietario del proyecto).
 - Decisión 4 (acceso offline): pendiente, no definida.
 - Pendiente: entorno aislado para Fase 3 (no definido).
@@ -42,16 +43,16 @@ Phase 0
 - [x] A1: cada punto con referencia de código y marca verificado / no verificado
 - [x] A2: comparar Schema.sql y schema-remoto.sql contra el código → docs/fase1/A2-comparacion-esquema.md
 - [x] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (vista_stock_ppp existe; ordenes.costo_labor_usd no existe; existe presupuesto_labores.costo_labor_usd_ha)
-- [x] A2: solicitar volcado completo del esquema (sin datos); schema-remoto.sql disponible, 126125 bytes
+- [x] A2: solicitar volcado completo del esquema; dump de 126125 bytes recibido para comparar estructura. El archivo también contiene sentencias INSERT cuyos valores no se inspeccionaron; no versionarlo y preferir dump DDL-only para futuras consultas.
 - [x] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo (sin valores literales; solo referencias env(...))
-- Gate G1: cerrado por estructura: inventario trazable (hecho), lista de accesos directos a Supabase (hecha en A1 §1), dump disponible y comparación confirmada (34 tablas iguales, 80 políticas RLS, 10 funciones, 22 vistas). Vista real/RLS pendiente de pruebas con usuarios y decisión 2.
+- Gate G1: cerrado según confirmación del usuario. A2 documenta 34 tablas, RLS en 34, 80 políticas, 10 funciones y 22 vistas; las pruebas funcionales de alcance con cuentas A/B siguen pendientes para I1.
 
 ### Phase 2: Lectura autorizada (I1)
 **Status:** in_progress
 - [x] A3: arranque web/API validado en SBX y Windows nativo; Node 24.22.3 y pnpm 12.23.0; puertos web 5173/API 3001; `/health` y proxy web→API respondieron HTTP 200; servicios ligados a loopback
-- [ ] A4: verificación JWT real en API, identidad y cliente desde base, errores 401 y 403 (guard JWKS implementado; mock 401/403 probado; pendiente JWT firmado real, resolución de perfil/cliente y cuentas A/B)
+- [ ] A4: verificación JWT real en API, identidad/rol/cliente/campos autorizados, errores 401 y 403 (JWT real confirmado; perfil/rol/cliente/campos ya se resuelven en el API; falta validación real con cuentas A/B)
 - [x] A6: acceso, catálogos, historial y detalle en modo lectura con mocks; estados de carga, error y vacío (frontend consume `/api/v1`; fixtures y respuestas sintéticas viven en `apps/api/src/mocks`)
-- [ ] A5: catálogo, historial y detalle reales con paginación estable y filtros; mock A5 cerrado (cursor opaco, limit 1-100, campaña/campo y detalle); depende de A0, A4 y del esquema de órdenes de G1
+- [ ] A5: catálogos/campañas, historial y detalle desde Supabase por JWT, con filtros, campos asignados y cursor estable (implementación y pruebas locales listas; falta probar con Supabase y cuentas A/B)
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura
 - Gate I1: no cerrado; pendiente JWT real, aislamiento probado, esquema/RLS y cuenta de solo lectura. Nunca clave privilegiada.
 
@@ -89,8 +90,8 @@ Phase 0
 ## Open decisions (sección 11)
 | # | Decisión | Estado | Bloquea |
 |---|---|---|---|
-| 1 | Contraseña por canal seguro y volcado completo del esquema | Pendiente | G1, Phase 3 |
-| 2 | Roles, alcance por usuario y cliente, cuentas de prueba | Pendiente | Phase 2 (permisos), Phase 3 |
+| 1 | Contraseña por canal seguro y volcado completo del esquema | Parcialmente resuelta: dump recibido/G1 cerrado; canal seguro pendiente | Phase 3 |
+| 2 | Roles, alcance por usuario y cliente, cuentas de prueba | Parcialmente resuelta: roles, cliente único y campos asignados confirmados; cuentas A/B pendientes | Phase 2 (pruebas de aislamiento), Phase 3 |
 | 3 | Uso de órdenes provisionales antes de confirmar | Pendiente | Phase 3 |
 | 4 | Acceso offline: plazo, dispositivos compartidos, revocación, cierre de sesión | No definida | Phase 3 |
 | 5 | Numeración, superficies por lote, dosis, redondeo, transiciones, conflictos | Pendiente | Phase 3 |
@@ -103,11 +104,11 @@ Responsable de todas las decisiones: usuario.
 Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
 
 ## Next Step
-Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 42 pruebas y build. A6 cerrado con datos sintéticos: filtros, historial, detalle, carga, vacío y errores 401/403/404/503. A4 sigue pendiente: el guard mock prueba 401/403, pero faltan JWT real firmado, resolución de perfil/cliente y cuentas A/B.
+Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 49 pruebas y build. A6 conserva los fixtures mock. A4/A5 implementados localmente: perfil/rol/cliente/campos se derivan de Supabase con el JWT, catálogos/campañas/historial/detalle son solo SELECT y respetan campos asignados. No se consultó Supabase cloud durante esta implementación; siguiente paso: validación manual con cuenta autorizada y prueba de aislamiento A/B.
 Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
-A5 y la integración real siguen bloqueadas: decisión 2 para permisos y cuentas de prueba, además de A2 para esquema completo y RLS. En el esquema disponible, los puntos a confirmar son `vista_stock_ppp`, `ordenes.costo_labor_usd` y `operadores_pendientes.password_temp`.
+A5 puede avanzar con las decisiones confirmadas y G1 cerrado; no cerrar A4/A5/I1 hasta probar roles y aislamiento con cuentas A/B. `ordenes.costo_labor_usd` sigue ausente y `operadores_pendientes.password_temp` no debe usarse sin revisión.
 Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
-Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` está vacío (0 bytes) y excluido por `.gitignore`.
+Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` pesa 126125 bytes y está excluido por `.gitignore`; se detectaron 5 sentencias `INSERT` a tablas de Auth/perfiles/vínculos, cuyos valores no se inspeccionaron ni versionaron.
 Entorno local actualizado: fnm instalado por usuario y configurado en el perfil de PowerShell; Node activo `24.22.3` según `.nvmrc`; Corepack activa pnpm `12.23.0` según `packageManager`.
 
 ## Errors Encountered
@@ -115,7 +116,7 @@ Entorno local actualizado: fnm instalado por usuario y configurado en el perfil 
 |-------|---------|------------|
 | `pnpm` no reconocido en PowerShell | Primer intento de usar `pnpm` | Resuelto: Corepack activa pnpm `12.23.0` con Node `24.22.3`; el perfil de PowerShell inicializa fnm |
 | Node local 24.14.0 < 24.22.3 fijado | `pnpm install` con `engine-strict=true` | Resuelto: fnm instala/activa Node `24.22.3`, fija esa versión como predeterminada y respeta `.nvmrc`; `pnpm check` pasó con el pin |
-| `schema-remoto.sql` vacío | Revisión de origen | No se lee; se repite el volcado (decisión 1) |
+| `schema-remoto.sql` inicialmente vacío | Revisión de origen | Resuelto: hay un dump de 126125 bytes; contiene algunas sentencias `INSERT`, cuyos valores no se leyeron y el archivo permanece ignorado |
 
 ## Decisions Made
 | Decision | Rationale |
@@ -127,6 +128,7 @@ Entorno local actualizado: fnm instalado por usuario y configurado en el perfil 
 | Decisión 1 sigue pendiente: contraseña por canal seguro y volcado completo | El usuario confirmó que aún no está disponible |
 | Plataforma inicial: Vercel; backend: NestJS agnóstico | Plataforma inicial definida por el usuario. Tres ambientes: DEV local, TST y PRD. Dominios propios diferidos. Sin límite de presupuesto definido. Responsable operativo: Usuario propietario. |
 | Desarrollo cotidiano en Windows nativo; Supabase DEV cloud | Decisión expresa del usuario: ejecutar web/API directamente en Windows con Node y pnpm fijados; no usar contenedores como requisito del ciclo diario. No reabrir WSL/WSLC/Docker salvo solicitud expresa. Supabase local/SBX se conserva solo para pruebas aisladas autorizadas. |
+| Roles y alcance confirmados para I1 | `cliente` es principal de un cliente y administra sus campos/usuarios/roles; usuarios `operador`/`consulta` pertenecen a un solo cliente y ven campos asignados; `admin` es global. Mantener el rol y tenant derivados en backend/RLS; cuentas A/B todavía pendientes. |
 | Ids numéricos como cadenas; userId y clienteId como UUID | Schema.sql: IDs enteros o bigint; perfiles.id y cliente_id son uuid |
 | task_plan.md en la raíz del proyecto y copia en .opencode\plan | Solicitado por el usuario; la copia en `.opencode\plan` aún no existe en el proyecto |
 | AGENTS.md creado en la raíz del proyecto | El proyecto no tenía AGENTS.md; se usa el nivel de proyecto para que aplique al repositorio |
