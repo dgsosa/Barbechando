@@ -4,19 +4,19 @@
 Separar frontend y backend manteniendo la base y los datos existentes en Supabase. El backend es la autoridad de reglas de negocio y operaciones confirmadas. Fuente: PLAN_Y_ESPECIFICACIONES.md.
 
 ## Current Phase
-Phase 0
+Phase 2
 
 ## Approved decisions
 - Stack aprobado: pnpm, Node LTS fijado, React + TypeScript + Vite (web), NestJS + TypeScript (api, monolito modular).
 - Desarrollo cotidiano fijado en Windows nativo: web y API como procesos Node separados, sin WSL/WSLC/Docker obligatorios ni contenedores para cada cambio. Node `24.22.3`, pnpm `12.23.0`; puertos documentados web `5173` y API `3001`.
-- Supabase de DEV: proyecto cloud por ahora. SBX/Supabase local queda reservado para pruebas aisladas autorizadas, no como flujo diario ni autorización para escribir en el proyecto remoto.
+- Supabase DEV: proyecto cloud nuevo, separado del Supabase de origen. El usuario autorizó escrituras de desarrollo solo en ese proyecto; el proyecto de origen sigue siendo solo lectura. SBX/Supabase local queda reservado para pruebas aisladas autorizadas.
 - Roles confirmados: `cliente` es el usuario principal de un único cliente y administra sus campos/usuarios/roles; sus usuarios son `operador` o `consulta`; `admin` tiene alcance global. Operadores y consultas ven solo los campos asignados.
 - Responsable de la matriz de decisiones (sección 11): usuario (propietario del proyecto).
 - Decisión 4 (acceso offline): pendiente, no definida.
-- Pendiente: entorno aislado para Fase 3 (no definido).
+- Entorno DEV separado aprobado por el usuario para datos y escrituras de desarrollo; esto no resuelve las decisiones de negocio pendientes que bloquean I2.
 
 ## Hard constraints
-- Supabase actual: solo lectura hasta autorización específica y entorno aislado. Sin altas, cambios, borrados, migraciones, importaciones ni generación de usuarios.
+- Supabase de origen: solo lectura; sin altas, cambios, borrados, migraciones, importaciones ni generación de usuarios. Escrituras de desarrollo permitidas únicamente en el proyecto DEV nuevo confirmado por el usuario.
 - Sin contraseñas, tokens, claves privadas ni cadenas de conexión en código, pruebas, docs, reportes o logs.
 - Nunca usar `service_role` en frontend ni como sustituto de identidad. El `cliente_id` y el rol nunca vienen del cuerpo de la petición.
 - Errores de datos o permisos se informan; no se muestra éxito ni se inventan resultados.
@@ -25,7 +25,7 @@ Phase 0
 ## Phases
 
 ### Phase 0: Coordinación y contratos (I0)
-**Status:** in_progress
+**Status:** complete
 - [x] Fijar versiones de Node, pnpm, NestJS, React, Vite, herramientas de prueba y lint
 - [x] Definir puertos (web y API) y scripts raíz
 - [x] Crear estructura: apps/web, apps/api, packages/contracts, supabase/migrations
@@ -38,27 +38,27 @@ Phase 0
 - Gate G0: contratos revisados, puertos y scripts definidos, sin secretos en el repo.
 
 ### Phase 1: Inventario y esquema (paralelo a Phase 0)
-**Status:** in_progress
+**Status:** complete
 - [x] A1: inventario por pantalla de index.html (consultas directas, cálculos, permisos aparentes, funciones pendientes: Excel, PDF/WhatsApp, dictado, solicitudes de alta, suscripciones) → docs/fase1/A1-inventario-funcional.md
 - [x] A1: cada punto con referencia de código y marca verificado / no verificado
 - [x] A2: comparar Schema.sql y schema-remoto.sql contra el código → docs/fase1/A2-comparacion-esquema.md
 - [x] A2: confirmar o descartar ordenes.costo_labor_usd y vista_stock_ppp (vista_stock_ppp existe; ordenes.costo_labor_usd no existe; existe presupuesto_labores.costo_labor_usd_ha)
-- [x] A2: solicitar volcado completo del esquema; dump de 126125 bytes recibido para comparar estructura. El archivo también contiene sentencias INSERT cuyos valores no se inspeccionaron; no versionarlo y preferir dump DDL-only para futuras consultas.
+- [x] A2: solicitar volcado completo del esquema; dump de 126125 bytes recibido para comparar estructura. Las cinco apariciones de `INSERT INTO` están dentro de funciones trigger y no se ejecutan al crear dichas funciones; mantener el dump ignorado y no versionarlo.
 - [x] Revisar si supabase/config.jsonc contiene claves antes de leerlo o versionarlo (sin valores literales; solo referencias env(...))
 - Gate G1: cerrado según confirmación del usuario. A2 documenta 34 tablas, RLS en 34, 80 políticas, 10 funciones y 22 vistas; las pruebas funcionales de alcance con cuentas A/B siguen pendientes para I1.
 
 ### Phase 2: Lectura autorizada (I1)
 **Status:** in_progress
 - [x] A3: arranque web/API validado en SBX y Windows nativo; Node 24.22.3 y pnpm 12.23.0; puertos web 5173/API 3001; `/health` y proxy web→API respondieron HTTP 200; servicios ligados a loopback
-- [ ] A4: verificación JWT real en API, identidad/rol/cliente/campos autorizados, errores 401 y 403 (JWT real confirmado; perfil/rol/cliente/campos ya se resuelven en el API; falta validación real con cuentas A/B)
+- [ ] A4: verificación JWT real en API, identidad/rol/cliente/campos autorizados, errores 401 y 403 (captura del DEV confirma JWT/rol operador y campo asignado; falta cliente, admin global, errores 401/403 y aislamiento entre clientes)
 - [x] A6: interfaz de acceso y lectura con estados de carga/error/vacío; el frontend usa Supabase JWT y consume `/api/v1`; los mocks quedan solo para pruebas del API, no hay selector mock en la UI
-- [ ] A5: catálogos/campañas, historial y detalle desde Supabase por JWT, con filtros, campos asignados y cursor estable (implementación y pruebas locales listas; falta probar con Supabase y cuentas A/B)
+- [ ] A5: catálogos/campañas, historial y detalle desde Supabase por JWT, con filtros, campos asignados y cursor estable (usuario ejecutó seed manualmente; la captura muestra campaña 2026-2027, Campo A asignado y orden 910001; falta validar cliente/admin, detalle y paginación)
 - [ ] A10: integración con Supabase actual con cuenta de solo lectura
-- Gate I1: no cerrado; pendiente JWT real, aislamiento probado, esquema/RLS y cuenta de solo lectura. Nunca clave privilegiada.
+- Gate I1: no cerrado; JWT y alcance por campo del operador verificados parcialmente en DEV. Pendientes cliente/admin, errores 401/403, aislamiento entre clientes y cuenta de solo lectura del origen. Nunca clave privilegiada.
 
 ### Phase 3: Escritura y offline (I2, solo entorno aislado)
 **Status:** pending
-**Blocked by:** decisiones 1 a 5 de la sección 11; esquema completo; entorno aislado.
+**Blocked by:** decisiones 1 a 5 de la sección 11 y aceptación de las pruebas I1. El proyecto DEV nuevo permite escrituras de desarrollo, pero no habilita por sí solo I2.
 - [ ] A2: línea base reproducible en SBX desde cero con datos ficticios para dos clientes y roles
 - [ ] A2: reproducir permisos con usuarios de prueba, sin service_role; documentar diferencias con referencia
 - [ ] A2: detectar duplicados que impidan restricciones de unicidad y definir tratamiento
@@ -91,7 +91,7 @@ Phase 0
 | # | Decisión | Estado | Bloquea |
 |---|---|---|---|
 | 1 | Contraseña por canal seguro y volcado completo del esquema | Parcialmente resuelta: dump recibido/G1 cerrado; canal seguro pendiente | Phase 3 |
-| 2 | Roles, alcance por usuario y cliente, cuentas de prueba | Parcialmente resuelta: roles, cliente único y campos asignados confirmados; cuentas A/B pendientes | Phase 2 (pruebas de aislamiento), Phase 3 |
+| 2 | Roles, alcance por usuario y cliente, cuentas de prueba | Roles confirmados; tres cuentas de prueba creadas en DEV; falta prueba entre dos clientes y validación de admin global | Phase 2 (pruebas de aislamiento), Phase 3 |
 | 3 | Uso de órdenes provisionales antes de confirmar | Pendiente | Phase 3 |
 | 4 | Acceso offline: plazo, dispositivos compartidos, revocación, cierre de sesión | No definida | Phase 3 |
 | 5 | Numeración, superficies por lote, dosis, redondeo, transiciones, conflictos | Pendiente | Phase 3 |
@@ -101,22 +101,23 @@ Phase 0
 Responsable de todas las decisiones: usuario.
 
 ## Entorno aislado para Phase 3
-Pendiente de definir. Hasta entonces no se crea ninguna escritura contra Supabase.
+El proyecto Supabase DEV nuevo está separado del origen y el usuario autorizó escrituras de desarrollo allí. El Supabase de origen permanece solo lectura. I2 sigue bloqueada por las decisiones 1 a 5 y por las pruebas/criterios de aceptación pendientes.
 
 ## Next Step
-Fase 2 en curso. A3 validado en SBX y Windows nativo con Node 24.22.3 y pnpm 12.23.0: web en 5173, API en 3001, `/health` y proxy respondieron HTTP 200. `pnpm check` pasó: lint, escaneo de seguridad, typecheck, 49 pruebas y build. A6 actualizado: el frontend ya no ofrece modo mock; los fixtures quedan solo para pruebas del API. A4/A5 implementados localmente: perfil/rol/cliente/campos se derivan de Supabase con el JWT, catálogos/campañas/historial/detalle son solo SELECT y respetan campos asignados. No se consultó Supabase cloud durante esta implementación; siguiente paso: validación manual con cuenta autorizada y prueba de aislamiento A/B.
-Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV (local), TST y PRD. Los dominios propios se posponen a Fase 5 y se usará temporalmente la URL de Vercel. Presupuesto sin límite definido. Responsable operativo: Usuario propietario.
-A5 puede avanzar con las decisiones confirmadas y G1 cerrado; no cerrar A4/A5/I1 hasta probar roles y aislamiento con cuentas A/B. `ordenes.costo_labor_usd` sigue ausente y `operadores_pendientes.password_temp` no debe usarse sin revisión.
-Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
-Confirmado: `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` pesa 126125 bytes y está excluido por `.gitignore`; se detectaron 5 sentencias `INSERT` a tablas de Auth/perfiles/vínculos, cuyos valores no se inspeccionaron ni versionaron.
-Entorno local actualizado: fnm instalado por usuario y configurado en el perfil de PowerShell; Node activo `24.22.3` según `.nvmrc`; Corepack activa pnpm `12.23.0` según `packageManager`.
+Completar validación I1 en el proyecto DEV: probar la cuenta cliente y el admin global, comprobar el alcance del operador frente al segundo campo y validar detalle/paginación y errores 401/403. Mantener el Supabase de origen en solo lectura; no iniciar I2 hasta cerrar las decisiones 1 a 5.
+
+## Contexto operativo
+- Decisión 7 parcialmente cerrada: plataforma inicial Vercel, backend NestJS agnóstico y migrable, tres ambientes DEV, TST y PRD. Los dominios propios se posponen a Fase 5; se usará temporalmente la URL de Vercel. Presupuesto sin límite definido; responsable operativo: usuario propietario.
+- Hallazgos de A1 para revisar antes de I1: rol decidido en el navegador por correo (`sojo`), modo solo lectura solo visual, alta de operadores desde el cliente con rol elegido en pantalla, número de orden calculado en el cliente y creación de orden en pasos separados.
+- `supabase/config.jsonc` usa referencias `env(...)` y no contiene valores literales de claves. `schema-remoto.sql` pesa 126125 bytes, está excluido por `.gitignore` y las cinco apariciones de `INSERT INTO` están dentro de funciones.
+- Entorno local fijado: fnm y Node `24.22.3` según `.nvmrc`; Corepack activa pnpm `12.23.0` según `packageManager`.
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
 |-------|---------|------------|
 | `pnpm` no reconocido en PowerShell | Primer intento de usar `pnpm` | Resuelto: Corepack activa pnpm `12.23.0` con Node `24.22.3`; el perfil de PowerShell inicializa fnm |
 | Node local 24.14.0 < 24.22.3 fijado | `pnpm install` con `engine-strict=true` | Resuelto: fnm instala/activa Node `24.22.3`, fija esa versión como predeterminada y respeta `.nvmrc`; `pnpm check` pasó con el pin |
-| `schema-remoto.sql` inicialmente vacío | Revisión de origen | Resuelto: hay un dump de 126125 bytes; contiene algunas sentencias `INSERT`, cuyos valores no se leyeron y el archivo permanece ignorado |
+| `schema-remoto.sql` inicialmente vacío | Revisión de origen | Resuelto: hay un dump de 126125 bytes; las apariciones de `INSERT` están dentro de funciones, no son seed rows, y el archivo permanece ignorado |
 
 ## Decisions Made
 | Decision | Rationale |

@@ -2,7 +2,7 @@
 
 - Se confirmó el modelo de roles y alcance con el usuario; G1 se toma como resuelto.
 - Se analizó `index.html`; no se reutilizará la autorización visual como seguridad del API.
-- Se identificaron columnas de relaciones y se confirmó que `usuario_campos` enlaza `user_id` con `campo_id`; no se inspeccionaron valores de los `INSERT` del dump.
+- Se identificaron columnas de relaciones y se confirmó que `usuario_campos` enlaza `user_id` con `campo_id`; las cinco apariciones de `INSERT` del dump son instrucciones dentro de funciones, no filas de seed.
 - Un primer resumen automatizado de columnas falló por sintaxis de interpolación de PowerShell; se corrigió la extracción y no se expusieron valores del dump.
 - Se verificó semántica RLS: campos del cliente, asignados por `usuario_campos`, o acceso global de `admin`; `consulta`/legacy `lectura` es solo lectura.
 - Se confirmó que `campanas` se puede consultar con RLS y tiene `nombre`; `ordenes` y las tablas de detalle contienen las columnas/relaciones base del contrato A5.
@@ -13,9 +13,18 @@
 - Las primeras pruebas unitarias de contexto detectaron que los fixtures no incluían las claves filtradas por la consulta real (`perfiles.id`, `cliente_operadores.operador_id`, `usuario_campos.user_id`); se alinearon los datos de test. Otra aserción de campañas asumía un orden distinto del `order('nombre')`; corregida para reflejar orden alfabético.
 - Errores durante typecheck: primero la API resolvió tipos desactualizados desde `packages/contracts/dist`; se recompiló el paquete. Luego faltaba agregar `campanas` a las fixtures mock y proteger el acceso a la primera campaña cuando la lista está vacía; corregido.
 - Próximo paso: validar manualmente las lecturas con Supabase cloud y completar la prueba de aislamiento con cuentas A/B; no se hizo ninguna lectura remota durante el desarrollo.
-- Error de exploración: una extracción inicial de DDL no contempló los identificadores quoted del dump; se ajustó el parser. No se leyeron los valores de sus `INSERT`.
+- Error de exploración: una extracción inicial de DDL no contempló los identificadores quoted del dump; se ajustó el parser. Las cinco apariciones de `INSERT` están dentro de funciones trigger.
 - Validación final local: `pnpm check` pasó con Node 24.22.3/pnpm 12.23.0: lint, escaneo de seguridad, typecheck, 49 pruebas y build. Redocly validó el OpenAPI con una advertencia preexistente: `/health` no declara respuesta 4xx.
 - Redocly inicialmente requirió seleccionar binario; se resolvió ejecutando `pnpm dlx --package=@redocly/cli redocly lint ...`.
-- README/Swagger/task_plan actualizados para describir modo mock y lecturas reales; el A2 ahora advierte que el dump contiene `INSERT` cuyos valores no fueron inspeccionados.
+- README/Swagger/task_plan actualizados para describir modo mock y lecturas reales; el A2 se corrigió para indicar que las apariciones de `INSERT` del dump están dentro de funciones trigger.
 - Se quitó del frontend el selector de modo mock, la identidad sintética y el simulador de errores; el modo real queda como único flujo de la UI, mientras el API conserva mocks para sus pruebas. `pnpm check` pasó nuevamente con 49 tests/build.
 - En la solicitud siguiente se eliminó el selector y los controles mock del frontend; el primer typecheck detectó una etiqueta residual de `authMode`, que se corrigió.
+- Nueva tarea en Phase 2: preparar (sin ejecutar) un seed ficticio para el Supabase DEV recién creado. Confirmado con el usuario: `admin` permanece global; el cliente y el operador quedan vinculados al mismo cliente. Las tres cuentas ya existen y el seed no tocará Auth/perfiles.
+- Revisé el DDL de relaciones y tablas del flujo I1. La inserción debe ser repetible sin borrados, crear campañas/campos/lotes/catálogos/órdenes y enlazar operador mediante `cliente_operadores` y `usuario_campos`.
+- Corregida la interpretación previa del dump: referencias a `INSERT` dentro de funciones no son por sí mismas filas de seed ejecutadas durante el restore. El script debe mantenerse solo para DEV y no se ejecutará desde esta sesión.
+- Confirmé restricciones del esquema y decidí que el seed será repetible por claves naturales/marker `DEV-SEED`, sin borrar datos ni modificar perfiles. El cliente tendrá dos campos; el operador solo uno; las órdenes permitirán comprobar el filtro por campo. `admin` no se asociará al cliente porque su alcance sigue siendo global.
+- El seed incluye una salvaguarda: si el operador ya tiene otros campos asignados, aborta con excepción en vez de eliminar o cambiar asignaciones existentes.
+- Validación estática: `git diff --check` sin errores (solo avisos de conversión LF/CRLF); el escaneo del seed confirmó un único bloque `DO`, sin DELETE/TRUNCATE/UPDATE, sin inserts a Auth/perfiles y sin emails/UUID reales hardcodeados. `psql` no está instalado en este entorno, así que el SQL no se ejecutó ni se validó contra el servidor; queda pendiente la ejecución manual en el DEV confirmado.
+- El usuario confirma que ejecutó manualmente el seed en el proyecto DEV y que la aplicación muestra los datos esperados. La captura compartida muestra JWT válido como operador, campaña 2026-2027, Campo A asignado y orden 910001; no se consultaron cuerpos de respuesta ni se hizo una verificación independiente contra la base.
+- El usuario confirma que `apps/api/.env.dev` apunta al proyecto DEV nuevo y autoriza escrituras de desarrollo solo allí. El Supabase de origen permanece solo lectura; el asistente no leyó el archivo env ni ejecutó escrituras.
+- Phase 0 y Phase 1 se marcaron completas (G0/G1 cerrados); Phase 2 continúa en curso. Faltan pruebas manuales de cliente/admin global, detalle/paginación, errores 401/403 y aislamiento entre clientes. I2 continúa bloqueada por las decisiones 1 a 5.

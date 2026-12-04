@@ -13,7 +13,7 @@
 - `ordenes.costo_labor_usd` no existe.
 - Existe `presupuesto_labores.costo_labor_usd_ha`, que es otra columna y pertenece a presupuestos laborales.
 - El esquema real incluye muchas vistas adicionales que no estaban listadas en `Schema.sql`.
-- `schema-remoto.sql` contiene DDL/RLS/grants y cinco sentencias `INSERT` hacia tablas de Auth/perfiles/vínculos. Sus valores no se inspeccionaron; no se afirma que el dump esté libre de datos, no se versiona y no debe copiarse a reportes.
+- `schema-remoto.sql` contiene DDL/RLS/grants. Las cinco apariciones de `INSERT INTO` están dentro de los cuerpos de `handle_new_user` y `procesar_nuevo_operador`; no son sentencias de seed ejecutadas al crear las funciones. El dump sigue ignorado y no debe versionarse ni copiarse a reportes.
 
 ## Tablas
 

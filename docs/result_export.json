@@ -1,0 +1,32 @@
+[
+ {
+  "id": "1494d6a5-8ab8-4ae6-98b2-d8a865681316",
+  "email": "admincliente1@dgsosa.com.ar",
+  "rol": "admin",
+  "intermediario": "directo",
+  "comision_intermediario": "0.00",
+  "gestionado_por_central": true,
+  "razon_social": null,
+  "cuit": null
+ },
+ {
+  "id": "b28ab1d0-31b0-4835-8cf4-d8761df687ea",
+  "email": "operadorcliente1@dgsosa.com.ar",
+  "rol": "operador",
+  "intermediario": "directo",
+  "comision_intermediario": "0.00",
+  "gestionado_por_central": true,
+  "razon_social": null,
+  "cuit": null
+ },
+ {
+  "id": "e73f0829-011f-4d70-b9b2-dfd21ee68c0d",
+  "email": "cliente1@dgsosa.com.ar",
+  "rol": "cliente",
+  "intermediario": "directo",
+  "comision_intermediario": "0.00",
+  "gestionado_por_central": true,
+  "razon_social": null,
+  "cuit": null
+ }
+]
